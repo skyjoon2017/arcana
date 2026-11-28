@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L0.4">
+    <meta name="game-version" content="L0.5">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1614,7 +1614,7 @@
             <div id="gacha-msg" style="text-align:center;font-size:12px;font-weight:900;min-height:18px;margin-top:6px"></div>
             <div style="font-size:14px;font-weight:900;color:#c7d2fe;margin:8px 0 6px">🎒 무기 가방 (눌러서 장착 · 장착한 무기를 다시 누르면 해제)</div>
             <div id="gacha-bag" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-            <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-top:10px">확률: 💣 꽝 40% · 일반 42% · 희귀 15% · 전설 3% · 60번 안에 전설이 없으면 60번째는 전설 확정</div>
+            <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-top:10px">확률: 💣 꽝 35% · 일반 27% · 고급 20% · 희귀 11% · 영웅 4% · 전설 3% · 60번 안에 전설이 없으면 60번째는 전설 확정</div>
             <div id="gacha-class-list" style="font-size:11px;font-weight:700;color:#cbd5e1;margin-top:4px"></div>
             <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-top:4px">뽑은 무기는 게임을 저장해야 남습니다</div>
         </div>
@@ -3854,25 +3854,41 @@
     };
     // 직업별 무기 3개씩: 일반(+5%) · 희귀(+12%) · 전설(+20%, 그 직업에 가장 잘 맞음)
     const WEAPONS = [
-        { id: 'crystal_staff',  name: '수정 지팡이',       grade: 'common',    cls: 'mage',     bonus: 0.05, desc: '마법 공격력 +5%' },
-        { id: 'fire_tome',      name: '화염 마도서',       grade: 'rare',      cls: 'mage',     bonus: 0.12, desc: '+12% · 맞은 적에게 불 (3번 추가 피해)' },
-        { id: 'archmage_staff', name: '대마법사의 지팡이', grade: 'legendary', cls: 'mage',     bonus: 0.20, desc: '+20% · 부채꼴 마법 +1발' },
-        { id: 'fire_axe',       name: '화염 도끼',         grade: 'common',    cls: 'knight',   bonus: 0.05, desc: '+5% · 옆에 맞은 몹에게 불' },
-        { id: 'frost_spear',    name: '서리 창',           grade: 'rare',      cls: 'knight',   bonus: 0.12, desc: '+12% · 사거리 +40 · 보스도 1초 빙결 (같은 적 5초에 한 번)' },
-        { id: 'arcana_sword',   name: '아르카나 성검',     grade: 'legendary', cls: 'knight',   bonus: 0.20, desc: '+20% · 40번에 1번 크리티컬 (피해 2배)' },
-        { id: 'bow',            name: '나무 활',           grade: 'common',    cls: 'archer',   bonus: 0.05, desc: '+5%' },
-        { id: 'crossbow',       name: '연발 석궁',         grade: 'rare',      cls: 'archer',   bonus: 0.12, desc: '+12% · 공격 속도 +10%' },
-        { id: 'thunder_blades', name: '번개 활',           grade: 'legendary', cls: 'archer',   bonus: 0.20, desc: '+20% · 맞으면 주변 2마리에 번개 (40%)' },
-        { id: 'dagger',         name: '쇠 단검',           grade: 'common',    cls: 'rogue',    bonus: 0.05, desc: '+5%' },
-        { id: 'boomerang',      name: '쇠 부메랑',         grade: 'rare',      cls: 'rogue',    bonus: 0.12, desc: '+12% · 3번째 찌르기마다 부메랑 투척 (뚫고 갔다 돌아옴)' },
-        { id: 'shadow_blades',  name: '그림자 쌍검',       grade: 'legendary', cls: 'rogue',    bonus: 0.20, desc: '+20% · 연속 공격 최대 +25% → +40%' },
-        { id: 'skull_staff',    name: '영혼석 지팡이',       grade: 'common',    cls: 'summoner', bonus: 0.05, desc: '+5% (소환수에게도 적용)' },
-        { id: 'soul_lantern',   name: '영혼 등불',         grade: 'rare',      cls: 'summoner', bonus: 0.12, desc: '+12% · 소환 시간 +10초' },
-        { id: 'blood_scythe',   name: '흡혈 낫',           grade: 'legendary', cls: 'summoner', bonus: 0.20, desc: '+20% · 소환수가 준 피해의 3% 흡혈' }
+        // 🧙 마법사
+        { id: 'crystal_staff',    name: '수정 지팡이',       grade: 'common',    cls: 'mage',     bonus: 0.06, desc: '+6% · 마법 마나 소모 −15%' },
+        { id: 'blood_tome',       name: '흡혈 마도서',       grade: 'uncommon',  cls: 'mage',     bonus: 0.08, desc: '+8% · 준 피해의 1% 흡혈' },
+        { id: 'fire_tome',        name: '화염 마도서',       grade: 'rare',      cls: 'mage',     bonus: 0.10, desc: '+10% · 맞은 적에게 불 (3번 추가 피해)' },
+        { id: 'storm_staff',      name: '뇌운 지팡이',       grade: 'epic',      cls: 'mage',     bonus: 0.12, desc: '+12% · 4번째 공격마다 주변 3마리에 번개 (50%)' },
+        { id: 'archmage_staff',   name: '대마법사의 지팡이', grade: 'legendary', cls: 'mage',     bonus: 0.20, desc: '+20% · 부채꼴 +1발 · 흡혈 1.5% · 20번에 1번 크리티컬 (2배)' },
+        // 🛡️ 기사
+        { id: 'knight_longsword', name: '기사의 장검',       grade: 'common',    cls: 'knight',   bonus: 0.06, desc: '+6% · 흡혈 +1%' },
+        { id: 'fire_axe',         name: '화염 도끼',         grade: 'uncommon',  cls: 'knight',   bonus: 0.08, desc: '+8% · 옆에 맞은 몹에게 불' },
+        { id: 'frost_spear',      name: '서리 창',           grade: 'rare',      cls: 'knight',   bonus: 0.10, desc: '+10% · 사거리 +40 · 보스도 1초 빙결 (같은 적 5초에 한 번)' },
+        { id: 'thunder_hammer',   name: '천둥 망치',         grade: 'epic',      cls: 'knight',   bonus: 0.12, desc: '+12% · 5번째 공격마다 주변 몹 모두에 번개 (60%)' },
+        { id: 'arcana_sword',     name: '아르카나 성검',     grade: 'legendary', cls: 'knight',   bonus: 0.20, desc: '+20% · 흡혈 +2% · 20번에 1번 크리티컬 (2.5배)' },
+        // 🏹 궁수
+        { id: 'bow',              name: '나무 활',           grade: 'common',    cls: 'archer',   bonus: 0.06, desc: '+6% · 사거리 +60' },
+        { id: 'crossbow',         name: '연발 석궁',         grade: 'uncommon',  cls: 'archer',   bonus: 0.08, desc: '+8% · 공격 속도 +10%' },
+        { id: 'blast_arrow',      name: '폭발 화살',         grade: 'rare',      cls: 'archer',   bonus: 0.10, desc: '+10% · 4번째 화살마다 맞은 곳 폭발 (주변 40%)' },
+        { id: 'thunder_blades',   name: '번개 활',           grade: 'epic',      cls: 'archer',   bonus: 0.12, desc: '+12% · 맞으면 주변 2마리에 번개 (40%)' },
+        { id: 'arcana_longbow',   name: '아르카나 장궁',     grade: 'legendary', cls: 'archer',   bonus: 0.20, desc: '+20% · 흡혈 +1.5% · 2마리 관통 · 15번에 1번 크리티컬 (3배)' },
+        // 🗡️ 도적
+        { id: 'dagger',           name: '쇠 단검',           grade: 'common',    cls: 'rogue',    bonus: 0.06, desc: '+6% · 회피 +5%' },
+        { id: 'venom_dagger',     name: '독 단검',           grade: 'uncommon',  cls: 'rogue',    bonus: 0.08, desc: '+8% · 맞은 몹 3초 독 (피해의 30%)' },
+        { id: 'boomerang',        name: '쇠 부메랑',         grade: 'rare',      cls: 'rogue',    bonus: 0.10, desc: '+10% · 3번째 찌르기마다 부메랑 투척 (뚫고 갔다 돌아옴)' },
+        { id: 'lightning_claw',   name: '번개 손톱',         grade: 'epic',      cls: 'rogue',    bonus: 0.12, desc: '+12% · 4번째 공격마다 주변 3마리에 번개 (50%)' },
+        { id: 'shadow_blades',    name: '그림자 쌍검',       grade: 'legendary', cls: 'rogue',    bonus: 0.20, desc: '+20% · 연속 공격 최대 +40% · 흡혈 2% · 은신 쿨 −3초' },
+        // 🔮 소환사
+        { id: 'skull_staff',      name: '영혼석 지팡이',     grade: 'common',    cls: 'summoner', bonus: 0.06, desc: '+6% (소환수에게도 적용)' },
+        { id: 'bone_flute',       name: '뼈 피리',           grade: 'uncommon',  cls: 'summoner', bonus: 0.08, desc: '+8% · 소환수 체력 +25%' },
+        { id: 'soul_lantern',     name: '영혼 등불',         grade: 'rare',      cls: 'summoner', bonus: 0.10, desc: '+10% · 소환 시간 +10초' },
+        { id: 'storm_orb',        name: '폭풍 수정구',       grade: 'epic',      cls: 'summoner', bonus: 0.12, desc: '+12% · 저주 구슬이 터지며 주변 폭발 (40%)' },
+        { id: 'blood_scythe',     name: '흡혈 낫',           grade: 'legendary', cls: 'summoner', bonus: 0.20, desc: '+20% · 소환수 피해 3% 흡혈 · 내 공격 흡혈 2% · 20번에 1번 크리티컬 (2배)' },
     ];
 
     // 아이콘: 가운데 기준 약 -24~24 크기, 대각선(왼쪽 아래 → 오른쪽 위)으로 놓인 모습
-    function drawWeaponIcon(c, id) {
+    function drawWeaponIcon(c, id) { if (WEAPON_LOOK[id]) return drawWeaponLook(drawWeaponIconBase, c, id); return drawWeaponIconBase(c, id); }
+    function drawWeaponIconBase(c, id) {
         const t = performance.now();
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
@@ -4051,7 +4067,8 @@
     }
 
     // 날아가는 공격: 원점에서 오른쪽(+x)으로 날아가는 모습
-    function drawWeaponShot(c, id, age) {
+    function drawWeaponShot(c, id, age) { if (WEAPON_LOOK[id]) return drawWeaponLook(drawWeaponShotBase, c, id, age); return drawWeaponShotBase(c, id, age); }
+    function drawWeaponShotBase(c, id, age) {
         const t = performance.now();
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
@@ -4145,7 +4162,8 @@
         } else {
             const r = Math.random() * 100;
             if (r < G.miss) return null;                                         // 💣 꽝
-            const grade = r < G.miss + G.common ? 'common' : (r < G.miss + G.common + G.rare ? 'rare' : 'legendary');
+            let acc = G.miss, grade = 'legendary';
+            for (const g of ['common', 'uncommon', 'rare', 'epic']) { acc += G[g]; if (r < acc) { grade = g; break; } }
             w = pool.find(x => x.grade === grade);
         }
         if (w.grade === 'legendary') player.gachaPity = 0;
@@ -4265,6 +4283,82 @@
         }
     }
     // 무기 효과: 불타기(3번 추가 피해), 번개 튀기기
+    // =====================================================================
+    // ⚔️ 무기 특수 능력 (공통 도구)
+    // =====================================================================
+    const WEAPON_VAMP = { blood_tome: 0.01, archmage_staff: 0.015, knight_longsword: 0.01, arcana_sword: 0.02, arcana_longbow: 0.015, shadow_blades: 0.02, blood_scythe: 0.02 };
+    function weaponVamp() { return WEAPON_VAMP[equippedWeaponId()] || 0; }
+    function weaponCount(key) { player._wc = player._wc || {}; return (player._wc[key] = (player._wc[key] || 0) + 1); }   // n번째 공격 세기
+    function chainLightning(m, dmg, n, pct, range) {                       // 맞은 몹 주변 n마리에게 번개
+        const near = monsters.filter(o => o !== m && o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - m.x, o.y - m.y) < (range || 230))
+            .sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)).slice(0, n);
+        for (const o of near) {
+            lightningBolts.push({ segments: [{ x1: m.x, y1: m.y - 10, x2: (m.x + o.x) / 2 + (Math.random() - 0.5) * 30, y2: (m.y + o.y) / 2 - 10 }, { x1: (m.x + o.x) / 2, y1: (m.y + o.y) / 2 - 10, x2: o.x, y2: o.y - 10 }], targetX: o.x, targetY: o.y, life: 10, maxLife: 10, color: '#fde047' });
+            const oi = monsters.indexOf(o); if (oi >= 0) damageMonster(o, oi, Math.max(1, Math.round(dmg * pct)), 0);
+        }
+    }
+    function blastAt(x, y, except, dmg, r, pct) {                         // 펑! 주변 폭발
+        for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 3; particles.push({ x: x, y: y - 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 6 + Math.random() * 5, color: k % 3 ? '#fb923c' : '#fde047', life: 18 }); }
+        blastRings.push({ x: x, y: y - 6, r: r, t: 0 });
+        for (const o of monsters.slice()) {
+            if (o === except || o.hp <= 0 || o.isDummy || o.dormant) continue;
+            if (Math.hypot(o.x - x, o.y - y) > r + o.radius) continue;
+            const oi = monsters.indexOf(o); if (oi >= 0) damageMonster(o, oi, Math.max(1, Math.round(dmg * pct)), 0);
+        }
+    }
+    const blastRings = [];
+    function drawBlastRings() {
+        for (let i = blastRings.length - 1; i >= 0; i--) {
+            const b = blastRings[i]; b.t++;
+            const p = b.t / 16;
+            if (p >= 1) { blastRings.splice(i, 1); continue; }
+            ctx.save(); ctx.globalAlpha = 1 - p;
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5 * (1 - p) + 1;
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.4 + 0.6 * p), 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(253,224,71,0.18)'; ctx.fill();
+            ctx.restore();
+        }
+    }
+    const poisonDots = [];                                                // 독 단검: 3초 동안 0.5초마다
+    function applyPoison(m, total, sec) {
+        if (m.isDummy && false) return;
+        poisonDots.push({ m: m, per: Math.max(1, Math.round(total / (sec * 2))), n: sec * 2, t: 30 });
+    }
+    function poisonTick() {
+        for (let i = poisonDots.length - 1; i >= 0; i--) {
+            const p = poisonDots[i];
+            if (--p.t > 0) continue;
+            p.t = 30; p.n--;
+            const mi = monsters.indexOf(p.m);
+            if (mi < 0 || p.m.hp <= 0) { poisonDots.splice(i, 1); continue; }
+            particles.push({ x: p.m.x + (Math.random() - 0.5) * 18, y: p.m.y - 20, vx: 0, vy: -1.2, size: 5, color: '#84cc16', life: 16 });
+            damageMonster(p.m, mi, p.per, 0);
+            if (p.n <= 0) poisonDots.splice(i, 1);
+        }
+    }
+    // 새 무기 그림: 비슷한 무기 그림에 색을 바꾸고 표시를 붙임
+    const WEAPON_LOOK = {
+        blood_tome:       { base: 'fire_tome',      filter: 'hue-rotate(330deg) saturate(1.7) brightness(0.85)', mark: '🩸' },
+        storm_staff:      { base: 'crystal_staff',  filter: 'hue-rotate(170deg) saturate(1.6)', mark: '⚡' },
+        knight_longsword: { base: 'arcana_sword',   filter: 'grayscale(0.85) brightness(1.15)', mark: '' },
+        thunder_hammer:   { base: 'fire_axe',       filter: 'hue-rotate(185deg) saturate(1.4) brightness(1.1)', mark: '⚡' },
+        blast_arrow:      { base: 'bow',            filter: 'hue-rotate(-25deg) saturate(2.2)', mark: '💥' },
+        arcana_longbow:   { base: 'thunder_blades', filter: 'hue-rotate(-35deg) saturate(1.5) brightness(1.2)', mark: '✨' },
+        venom_dagger:     { base: 'dagger',         filter: 'sepia(1) hue-rotate(50deg) saturate(3)', mark: '🧪' },
+        lightning_claw:   { base: 'shadow_blades',  filter: 'hue-rotate(170deg) saturate(1.8) brightness(1.2)', mark: '⚡' },
+        bone_flute:       { base: 'skull_staff',    filter: 'grayscale(1) brightness(1.6)', mark: '🦴' },
+        storm_orb:        { base: 'soul_lantern',   filter: 'hue-rotate(160deg) saturate(1.6)', mark: '🌀' }
+    };
+    function drawWeaponLook(fn, c, id, a2, a3) {
+        const L = WEAPON_LOOK[id];
+        if (!L) return fn(c, id, a2, a3);
+        c.save();
+        const old = c.filter; c.filter = L.filter;
+        fn(c, L.base, a2, a3);
+        c.filter = old || 'none';
+        c.restore();
+        if (L.mark && fn === drawWeaponIconBase) { c.save(); c.font = '13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.mark, 15, -17); c.restore(); }
+    }
     function weaponOnHit(proj, m, dmg) {
         if (proj.wBurn) {
             for (let k = 1; k <= 3; k++) setTimeout(() => {
@@ -5509,7 +5603,7 @@
         if (player.stunTimer > 0) return;
         if (player.shootCooldown > 0) return;
         const lv = player.level;
-        const manaCost = player.superBuffTimer > 0 ? 0 : Math.max(1, Math.round(6 + (lv - 1) * 0.8));
+        const manaCost = player.superBuffTimer > 0 ? 0 : Math.max(1, Math.round((6 + (lv - 1) * 0.8) * (equippedWeaponId() === 'crystal_staff' ? 0.85 : 1)));   // 수정 지팡이: 마나 −15%
         if (player.mp < manaCost) {
             addFloatingText(player.x, player.y - 35, `마나가 부족합니다! (필요 MP: ${manaCost})`, "#38bdf8");
             player.shootCooldown = 25;
@@ -5546,15 +5640,19 @@
         const radius = 8.5 + Math.min(5, evoTier * 1.1);
         const life = Math.max(8, Math.round(380 / speed));
         const volley = ++mageVolleySeq;
-        for (const off of offsets) {
+        const stormNow = wid === 'storm_staff' && weaponCount('storm_staff') % 4 === 0;          // 뇌운 지팡이: 4번째마다 번개
+        const critNow = wid === 'archmage_staff' && weaponCount('archmage_staff') % 20 === 0;     // 대마법사: 20번에 1번 크리티컬
+        offsets.forEach((off, k) => {
             const a = angle + off;
             projectiles.push({
                 x: player.x + Math.cos(a) * 22, y: player.y - 10 + Math.sin(a) * 22,
                 vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a,
-                radius: radius, damage: atkDmg, color, isPlayerShot: true, shotStyle: style, life: life,
-                wBurn: wid === 'fire_tome', volley: volley, passBabies: !!(nearestMonster && isBossMon(nearestMonster))
+                radius: radius, damage: critNow ? atkDmg * 2 : atkDmg, color, isPlayerShot: true, shotStyle: style, life: life,
+                wBurn: wid === 'fire_tome', volley: volley, passBabies: !!(nearestMonster && isBossMon(nearestMonster)),
+                pVamp: weaponVamp(), pCrit: critNow, wChainN: stormNow && k === Math.floor((offsets.length - 1) / 2) ? 3 : 0, wChainPct: 0.5
             });
-        }
+        });
+        if (critNow) critFlash();
         mpRecordShot(player.x, player.y - 10, angle, offsets, speed, style, color, radius, life, 22);
         updateHUD();
     }
@@ -6685,7 +6783,7 @@
         } else if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy); dx /= len; dy /= len;
             player.moveAngle = Math.atan2(dy, dx);
-            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1);
+            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1) * (player.cls === 'archer' && player.rapidTimer > 0 ? BAL.classes.archer.s2.speed : 1);
             const spd = player.speed * buffMult * (player.mslowTimer > 0 ? 0.6 : 1) * (inDinoTar(player.x, player.y) ? 0.6 : 1);   // 타르: 60%   // 번개 해파리 감전: 1초간 느려짐
             let nextX = player.x + dx * spd, nextY = player.y + dy * spd;
             const onBridge = Math.abs(nextY - BRIDGE_Y) < 65 || Math.abs(nextY - NORTH_BRIDGE_Y) < 55;
@@ -7274,6 +7372,11 @@
                     if (proj.curse) m.cursedUntil = Date.now() + BAL.classes.summoner.curseMs;
                     if (proj.isPlayerShot && player.vampTimer > 0) playerVampHeal(dmgOut, 0);
                     if (proj.wBurn || proj.wChain) weaponOnHit(proj, m, dmgOut);
+                    if (proj.pVamp) playerVampHeal(dmgOut, proj.pVamp);
+                    if (proj.pCrit && !proj.critShown) { proj.critShown = true; showCritical(m.x, m.y, dmgOut); }
+                    if (proj.wChainN) chainLightning(m, dmgOut, proj.wChainN, proj.wChainPct || 0.5);
+                    if (proj.wBlast) blastAt(m.x, m.y, m, dmgOut, proj.wBlast, proj.wBlastPct || 0.4);
+                    if (proj.pierceMax) { proj.hitN = (proj.hitN || 0) + 1; if (proj.hitN < proj.pierceMax) { (proj.hitSet = proj.hitSet || new Set()).add(m); continue; } }
                     if (proj.pierce) { (proj.hitSet = proj.hitSet || new Set()).add(m); continue; }
                     hit = true;
                     break;
@@ -10442,10 +10545,11 @@
                 s2: { cd: 8, mp: 30, dist: 260, frames: 13, dmgMul: 1.5, stun: 1 }          // 방패 돌진
             },
             archer: {
-                fasterBy: 1.25, mul: 0.84, range: 520, far: 300, near: 150, farBonus: 0.25, nearPenalty: 0.25,  // 멀리서 쏠수록 강함
+                fasterBy: 1.375, mul: 0.84, fan: 0.045, arrowPower: [1, 1.25, 1.5, 1.75, 2.0], vampLow: 0.01, vampHigh: 0.02,   // 화살 수 · 흡혈 1%→2%(Lv10)
+                range: 520, far: 300, near: 150, farBonus: 0.25, nearPenalty: 0.25,  // 멀리서 쏠수록 강함
                 crit: 0.10, critMul: 1.5, push: 10,
                 s1: { cd: 25, mp: 60, radiusMul: 1.0, time: 5 },                              // 화살비 (뇌전과 같은 범위 · 끝까지 맞으면 뇌전과 같은 피해)
-                s2: { cd: 25, mp: 50, time: 5 }                                               // 속사
+                s2: { cd: 25, mp: 50, time: 5, speed: 1.3, dr: 0.30 }                         // 속사: 공속 2배 · 이속 +30% · 받는 피해 30% 감소
             },
             rogue: {
                 mul: 1.2, reach: 100, arc: 0.5, secondMul: 0.5,
@@ -10465,7 +10569,7 @@
             }
         },
         thunder: { mul: 3.2, radius: 520 },                                                   // 마법사 천벌뇌전 (범위 기술의 기준)
-        weapon: { plusEach: 0.01, gacha: { miss: 40, common: 42, rare: 15, legendary: 3, pity: 60 } },
+        weapon: { plusEach: 0.01, gacha: { miss: 35, common: 27, uncommon: 20, rare: 11, epic: 4, legendary: 3, pity: 60 } },
         pets: { ccEveryMs: 4000, pct: { fairy: 0.03, wolf: 0.035, babydragon: 0.04, fox: 0.04, phoenix: 0.045, golem: 0.045, unicorn: 0.045, cosmicdragon: 0.055, cosmounicorn: 0.06 } },
         items: { superMul: 1.5, superCd: 45, foodPerLevel: 3, foodHpFrac: 0.3, stonePerLevel: 3, stoneAtk: 6, bootsMul: 1.4, bootsTime: 15, bootsCd: 40, shieldTime: 5, shieldCd: 40, shieldMax: 3 },
         boss: { hp: 0.6, atk: 0.7, enrageAtk: 1.5, enrageReduce: 0.3, enrageDodge: 0.15 }
@@ -10476,15 +10580,15 @@
                     good: '여러 마리를 한꺼번에 쓸어버림 (떼 사냥 1등)', weak: '체력 보통 · 기본 공격에도 마나를 써서 물약값이 많이 듦',
                     s1: { icon: '⚡', name: '천벌뇌전', desc: '주변 모든 몬스터에 번개' }, s2: { icon: '✦', name: '노바', desc: '12방향 마법탄' } },
         knight:   { name: '기사', icon: '🛡️', role: '말 탄 탱커 · 한 마리 집중', hp: 1.7, mp: 0.6, speed: 4.5, robe: '#991b1b',
-                    good: '절대 안 죽음 (피해 30% 감소 · 때리면 3% 흡혈) · 기본 공격 마나 0', weak: '떼 사냥이 느리고 사거리가 짧음',
+                    good: '절대 안 죽음 (피해 25% 감소 · 때리면 2% 흡혈) · 기본 공격 마나 0', weak: '떼 사냥이 느리고 사거리가 짧음',
                     s1: { icon: '🐴', name: '말의 포효', desc: '번개(뇌전의 절반) + 5초간 공속·공격력 +20%, 받는 피해 40% 감소' }, s2: { icon: '🛡️', name: '방패 돌진', desc: '돌진 + 일반 몹 1초 기절' } },
-        archer:   { name: '궁수', icon: '🏹', role: '멀리서 안전하게', hp: 0.8, mp: 0.8, speed: 5.0, robe: '#065f46',
-                    good: '사거리 가장 김 · 멀리서 쏠수록 강함 (+25%) · 치명타 10%', weak: '체력이 가장 낮음 · 가까이서 쏘면 약함 (−25%) · 빠른 몹에 약함',
-                    s1: { icon: '🌧️', name: '화살비', desc: '내 주변(뇌전 크기)에 5초간 화살이 쏟아짐' }, s2: { icon: '💨', name: '속사', desc: '5초간 공격 속도 2배' } },
-        rogue:    { name: '도적', icon: '🗡️', role: '숨었다가 한 방', hp: 0.9, mp: 0.7, speed: 5.6, robe: '#1e293b',
+        archer:   { name: '궁수', icon: '🏹', role: '멀리서 안전하게', hp: 1.25, mp: 0.8, speed: 5.0, robe: '#065f46',
+                    good: '사거리 가장 김 · 레벨 5마다 화살 +1발 (최대 5발) · 흡혈 1%→2% · 멀리서 쏠수록 강함 (+25%)', weak: '가까이서 쏘면 약함 (−25%) · 빠른 몹에 약함',
+                    s1: { icon: '🌧️', name: '화살비', desc: '내 주변(뇌전 크기)에 5초간 화살이 쏟아짐' }, s2: { icon: '💨', name: '속사', desc: '5초간 공격 속도 2배 · 이동속도 +30% · 받는 피해 30% 감소' } },
+        rogue:    { name: '도적', icon: '🗡️', role: '숨었다가 한 방', hp: 1.2, mp: 0.7, speed: 5.6, robe: '#1e293b',
                     good: '한 마리 피해량 1등 · 가장 빠름 · 회피 15% · 은신 기습은 강한 보스 빼고 즉사', weak: '사거리가 짧아 붙어야 해서 위험함',
                     s1: { icon: '☠️', name: '독가스 살포', desc: '나를 따라다니는 보라색 독가스 (뇌전 범위 · 5초)' }, s2: { icon: '👤', name: '은신', desc: '투명인간 (최대 10초) · 몹 앞에서 1초 가만히 서 있거나 스페이스로 공격하면 즉사 (강한 보스는 10배)' } },
-        summoner: { name: '소환사', icon: '🔮', role: '소환수와 함께 싸우기', hp: 0.95, mp: 1.2, speed: 4.7, robe: '#3b0764',
+        summoner: { name: '소환사', icon: '🔮', role: '소환수와 함께 싸우기', hp: 1.2, mp: 1.2, speed: 4.7, robe: '#3b0764',
                     good: '잡았던 몬스터를 언제든 소환 · 근처 몬스터가 소환수를 먼저 노림 · 저주로 소환수 강화', weak: '본체가 약하고 순간적으로 몰아치는 힘이 약함',
                     s1: { icon: '🌵', name: '가시의 땅', desc: '내 주변(뇌전 크기) 땅에서 가시나무가 솟아 5초간 공격' }, s2: { icon: '👾', name: '몬스터 소환', desc: '영혼 칸의 몬스터를 불러냄 (20초)' } }
     };
@@ -10513,8 +10617,10 @@
             d = d * (1 - K.dr) * (player.horseBuffT > 0 ? 1 - K.s1.def : 1);
             const now = Date.now();
             if (now - (player._kManaAt || 0) > 1000) { player._kManaAt = now; player.mp = Math.min(player.maxMp, player.mp + K.manaOnHit); }
+        } else if (player.cls === 'archer') {
+            if (player.rapidTimer > 0) d = d * (1 - BAL.classes.archer.s2.dr);   // 속사 중 받는 피해 30% 감소
         } else if (player.cls === 'rogue') {
-            if (Math.random() < BAL.classes.rogue.evade) {
+            if (Math.random() < BAL.classes.rogue.evade + (equippedWeaponId() === 'dagger' ? 0.05 : 0)) {
                 if (Date.now() - (player._evTxt || 0) > 300) { player._evTxt = Date.now(); addFloatingText(player.x, player.y - 62, '💨 회피!', '#e2e8f0'); }
                 return 0;
             }
@@ -10615,14 +10721,22 @@
         player.shootCooldown = classInterval(base / (player.horseBuffT > 0 ? 1 + K.s1.atkSpd : 1));
         player.attackAnim = 1;
         let dmg = classHitDamage(K.mul, base) * knightAtkMul(), crit = false;
-        if (wid === 'arcana_sword' && Math.random() < 1 / 40) { crit = true; dmg *= 2; }
+        if (wid === 'arcana_sword' && weaponCount('arcana_sword') % 20 === 0) { crit = true; dmg *= 2.5; }   // 성검: 20번에 1번 2.5배
         dmg = Math.max(1, Math.round(dmg));
         // ① 한 마리 집중
         const ti = monsters.indexOf(t);
         if (ti >= 0) {
             damageMonster(t, ti, dmg, wid === 'frost_spear' ? weaponFrost(t) : 0);
             if (crit) showCritical(t.x, t.y, dmg);
-            playerVampHeal(dmg, K.lifesteal);
+            playerVampHeal(dmg, K.lifesteal + weaponVamp());
+        }
+        if (wid === 'thunder_hammer' && weaponCount('thunder_hammer') % 5 === 0) {   // 천둥 망치: 5번째마다 주변 몹 모두에 번개
+            for (const o of monsters.slice()) {
+                if (o.hp <= 0 || o.isDummy || o.dormant || Math.hypot(o.x - px, o.y - py) > 200 + o.radius) continue;
+                createLightningBolt(o.x, o.y, '#fde047');
+                const oi = monsters.indexOf(o); if (oi >= 0) damageMonster(o, oi, Math.max(1, Math.round(dmg * 0.6)), 0);
+            }
+            playSound('thunder');
         }
         // ② 바로 붙어 있는 몹만 부채꼴로 15%
         const sp = Math.max(1, Math.round(dmg * K.splash));
@@ -10836,28 +10950,36 @@
     // =====================================================================
     function archerShoot() {
         const A = BAL.classes.archer, wid = equippedWeaponId();
-        const t = aimTarget(A.range);
+        const t = aimTarget(A.range + (wid === 'bow' ? 60 : 0));
         const angle = t ? faceTo(t.x, t.y) : player.moveAngle;
         const base = archerFrames() * (wid === 'crossbow' ? 0.9 : 1);
         player.shootCooldown = classInterval(base * (player.rapidTimer > 0 ? 0.5 : 1));
         player.attackAnim = 1;
-        const total = classHitDamage(A.mul, base);
-        const n = player.level >= 30 ? 3 : (player.level >= 15 ? 2 : 1);
+        let total = classHitDamage(A.mul, base);
+        const n = archerArrowCount(player.level);                         // 레벨 5·10·15·20마다 +1발 (최대 5발)
+        total *= A.arrowPower[n - 1];                                      // 5발이면 한 마리 기준 합계 2배
+        const blastNow = wid === 'blast_arrow' && weaponCount('blast_arrow') % 4 === 0;
+        const critNow = wid === 'arcana_longbow' && weaponCount('arcana_longbow') % 15 === 0;
+        if (critNow) { total *= 3; critFlash(); }
         const each = Math.max(1, Math.round(total / n));
-        const speed = 13.5, life = Math.round(A.range / speed);
+        const range = A.range + (wid === 'bow' ? 60 : 0);
+        const speed = 13.5, life = Math.round(range / speed);
         const col = wid ? WEAPON_GRADES[weaponInfo(wid).grade].color : '#a16207';
+        const vamp = (player.level >= 10 ? A.vampHigh : A.vampLow) + weaponVamp();
         for (let k = 0; k < n; k++) {
-            const back = k * 16;
+            const a = angle + (k - (n - 1) / 2) * A.fan;                    // 부채꼴로 퍼짐
             projectiles.push({
-                x: player.x + Math.cos(angle) * (22 - back), y: player.y - 10 + Math.sin(angle) * (22 - back),
-                vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle: angle, radius: 9, damage: each, color: col,
-                isPlayerShot: true, shotStyle: 'w_' + (wid || 'bow'), life: life + Math.ceil(back / speed), archerShot: true, wChain: wid === 'thunder_blades',
-                passBabies: !!(t && isBossMon(t))
+                x: player.x + Math.cos(a) * 22, y: player.y - 10 + Math.sin(a) * 22,
+                vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a, radius: 9, damage: each, color: col,
+                isPlayerShot: true, shotStyle: 'w_' + (wid || 'bow'), life: life, archerShot: true, wChain: wid === 'thunder_blades',
+                passBabies: !!(t && isBossMon(t)), pVamp: vamp, pCrit: critNow,
+                wBlast: blastNow ? 70 : 0, wBlastPct: 0.4, pierceMax: wid === 'arcana_longbow' ? 2 : 0
             });
         }
-        mpRecordShot(player.x, player.y - 10, angle, [0], speed, 'w_' + (wid || 'bow'), col, 9, life, 22);
+        mpRecordShot(player.x, player.y - 10, angle, Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * A.fan), speed, 'w_' + (wid || 'bow'), col, 9, life, 22);
         playSound('shoot');
     }
+    function archerArrowCount(lv) { return lv >= 20 ? 5 : lv >= 15 ? 4 : lv >= 10 ? 3 : lv >= 5 ? 2 : 1; }
     function archerHitMod(proj, m, dmg) {
         const A = BAL.classes.archer;
         const d = Math.hypot(player.x - m.x, player.y - m.y);
@@ -10893,7 +11015,7 @@
     function endStealth(manual) {
         if (!(player.stealthTimer > 0)) return;
         player.stealthTimer = 0; player.stealthTarget = null;
-        player.cd2 = BAL.classes.rogue.s2.cd;                               // 쿨타임은 은신이 풀린 뒤부터
+        player.cd2 = BAL.classes.rogue.s2.cd - (equippedWeaponId() === 'shadow_blades' ? 3 : 0);   // 쿨타임은 은신이 풀린 뒤부터 (그림자 쌍검 −3초)
         if (manual) addFloatingText(player.x, player.y - 50, '👤 은신 해제', '#94a3b8');
     }
     function breakStealth() { endStealth(false); }
@@ -10937,6 +11059,11 @@
             const kill = crit && k === 0 && !isStrongBoss(m);
             if (kill) { showCritical(m.x, m.y, Math.ceil(m.hp)); damageMonster(m, idx, dmg, -7); }   // -7 = 즉사 표시
             else { damageMonster(m, idx, dmg, 0); if (crit && k === 0) showCritical(m.x, m.y, dmg); }
+            if (k === 0) {
+                if (wid === 'shadow_blades') playerVampHeal(dmg, weaponVamp());
+                if (wid === 'venom_dagger' && monsters.indexOf(m) >= 0) applyPoison(m, dmg * 0.3, 3);                  // 독 단검
+                if (wid === 'lightning_claw' && weaponCount('lightning_claw') % 4 === 0) chainLightning(m, dmg, 3, 0.5);   // 번개 손톱
+            }
         });
         if (crit) { critFlash(); addFloatingText(t.x, t.y - 80, isStrongBoss(t) ? `👤 기습 크리티컬! (${R.s2.critMul}배)` : '💀 기습 즉사!', '#f0abfc'); }
         if (player.combo >= 4 && player.combo % 5 === 4) addFloatingText(t.x, t.y - 60, `🔥 연속 공격 +${Math.round((comboMul - 1) * 100)}%`, '#fca5a5');
@@ -10988,8 +11115,12 @@
         player.shootCooldown = classInterval(iv);
         player.attackAnim = 1;
         const spd = 9.5;
+        const wid = equippedWeaponId();
+        const critNow = wid === 'blood_scythe' && weaponCount('blood_scythe') % 20 === 0;        // 흡혈 낫: 20번에 1번 2배
+        if (critNow) critFlash();
         projectiles.push({ x: player.x + Math.cos(angle) * 20, y: player.y - 12 + Math.sin(angle) * 20, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, angle: angle,
-            radius: 8, damage: classHitDamage(S.mul, iv), color: '#a855f7', isPlayerShot: true, shotStyle: 'curse_orb', life: Math.round(S.range / spd), curse: true, passBabies: !!(t && isBossMon(t)) });
+            radius: 8, damage: classHitDamage(S.mul, iv) * (critNow ? 2 : 1), color: '#a855f7', isPlayerShot: true, shotStyle: 'curse_orb', life: Math.round(S.range / spd), curse: true, passBabies: !!(t && isBossMon(t)),
+            pVamp: weaponVamp(), pCrit: critNow, wBlast: wid === 'storm_orb' ? 120 : 0, wBlastPct: 0.4 });
         mpRecordShot(player.x, player.y - 12, angle, [0], spd, 'curse_orb', '#a855f7', 8, Math.round(S.range / spd), 20);
         playSound('shoot');
     }
@@ -11045,7 +11176,7 @@
         const zone = 1 + Math.min(S.maxZoneBonus, (info.level || 1) / 150 * S.maxZoneBonus);
         const per = S.summonBudget * (1 + 0.1 * (summonCap() - 3)) / summonCap();
         const dps = classRefDPS() * per * gm * zone * weaponAtkMul();
-        const hpMax = Math.round(player.maxHp * S.summonHp * gm);
+        const hpMax = Math.round(player.maxHp * S.summonHp * gm * (equippedWeaponId() === 'bone_flute' ? 1.25 : 1));   // 뼈 피리: 체력 +25%
         const life = (S.duration + (equippedWeaponId() === 'soul_lantern' ? S.lanternBonus : 0)) * 60;
         const a = Math.random() * Math.PI * 2;
         const sm = {
@@ -11410,6 +11541,7 @@
         groundZonesTick();
         summonsTick();
         netRemoteTick();
+        poisonTick();
         if (++classTickN % 15 === 0) { updateSoulBarTimers(); updateSoulPick(); updateDpsHud(); if (classTickN % 60 === 0) { renderSoulModal(); renderStatsModal(); } }
     }
 
@@ -11461,6 +11593,7 @@
             ctx.fillStyle = '#94a3b8'; ctx.fillRect(sm.x - w / 2, sm.y - 47, w * lifeR, 2);
         }
         drawRemoteSummons(view);
+        drawBlastRings();
         if (player.stealthTimer > 0) {                                    // 은신: 남은 시간 · 기습 게이지 · 목표
             ctx.save();
             ctx.font = '900 12px "Noto Sans KR"'; ctx.textAlign = 'center'; ctx.fillStyle = '#e2e8f0';
@@ -11768,7 +11901,7 @@
         const B = BAL.classes[c], iv = classBaseInterval();
         let hit = classHitDamage(B.mul, iv), real = iv, note = '';
         if (c === 'knight') { hit *= knightAtkMul(); if (player.horseBuffT > 0) real = iv / (1 + B.s1.atkSpd); note = '한 마리 집중 · 바로 붙은 몹 15%'; }
-        if (c === 'archer') { if (player.rapidTimer > 0) real = iv * 0.5; note = `다른 직업보다 25% 빠르게 쏨 · 멀리서 쏘면 +${Math.round(B.farBonus * 100)}% · 가까이 −${Math.round(B.nearPenalty * 100)}%`; }
+        if (c === 'archer') { if (player.rapidTimer > 0) real = iv * 0.5; hit *= B.arrowPower[archerArrowCount(player.level) - 1]; note = `화살 ${archerArrowCount(player.level)}발 · 흡혈 ${player.level >= 10 ? 2 : 1}% · 멀리서 쏘면 +${Math.round(B.farBonus * 100)}% · 가까이 −${Math.round(B.nearPenalty * 100)}%`; }
         if (c === 'rogue') note = `같은 몹 연속 공격 최대 +${Math.round((equippedWeaponId() === 'shadow_blades' ? B.comboMaxBlades : B.comboMax) * 100)}%`;
         if (c === 'summoner') note = '맞은 몹 3초간 저주 (소환수 피해 +20%)';
         return { hit: hit, note: note, dps: hit * 60 / classInterval(real) };
@@ -11910,7 +12043,7 @@
         // 이름: 자동으로 붙은 이름(예: 마법사23)이면 고른 직업 이름으로 새로 붙임 (기사7, 궁수42 …) · 직접 지은 이름은 그대로
         const autoName = !keepName || /^(마법사|기사|궁수|도적|소환사)\d+$/.test(String(keepName).trim());
         player.name = autoName ? C.name + Math.floor(1 + Math.random() * 99) : keepName; player.cls = cls;
-        player.maxHp = Math.round(220 * C.hp); player.hp = player.maxHp;
+        player.maxHp = Math.round(220 * C.hp); player.hp = player.maxHp; player.hpVer = 2;
         player.maxMp = Math.round(150 * C.mp); player.mp = player.maxMp;
         player._rawHpSet = false;
         player.speed = C.speed; player.robeColor = C.robe;
@@ -11943,6 +12076,11 @@
         player.soulSlots = player.soulSlots.filter(t => player.souls[t]).slice(0, soulSlotCount());
         player.cd1 = player.cd1 || 0; player.cd2 = player.cd2 || 0;
         player.stealthTimer = 0; player.stealthTarget = null; player.dashTimer = 0; player.rapidTimer = 0; player.horseBuffT = 0; player.horseRearT = 0; player.roarBoltAt = 0; groundZones.length = 0;
+        if (!(player.hpVer >= 2)) {                                       // 예전 캐릭터: 바뀐 직업 체력 비율에 맞춰 최대 체력 올려 줌 (한 번만)
+            const old = { archer: 0.8, rogue: 0.9, summoner: 0.95 }[player.cls];
+            if (old) { const r = classCfg().hp / old; player.maxHp = Math.round(player.maxHp * r); player.hp = Math.min(player.maxHp, Math.round(player.hp * r)); }
+            player.hpVer = 2;
+        }
         if (pets.length > MAX_PETS) pets.length = MAX_PETS;
         ensureWeaponData();
         if (player.equippedWeapon && !equippedWeaponId()) player.equippedWeapon = null;
