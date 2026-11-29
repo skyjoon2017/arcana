@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L0.8">
+    <meta name="game-version" content="L1.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -199,7 +199,7 @@
         const lootMeta = {};        // 드롭 아이템 key -> 사라지는 시각
         const handlers = {};
         const targets = {};
-        const SLOW_KEYS = ['cls', 'name', 'level', 'robeColor', 'houseSlotIndex', 'chatText', 'thunderEventId', 'novaEventId', 'petsList', 'gifts', 'lives', 'shieldCnt', 'away', 'joinedAt', 'weapon'];
+        const SLOW_KEYS = ['cls', 'asc', 'name', 'level', 'robeColor', 'houseSlotIndex', 'chatText', 'thunderEventId', 'novaEventId', 'petsList', 'gifts', 'lives', 'shieldCnt', 'away', 'joinedAt', 'weapon'];
         const me = function () { return window.cloudUserId; };
 
         window.serverNow = function () { return Date.now() + serverOffset; };
@@ -1821,6 +1821,7 @@
                 <li><strong class="text-sky-300">스킬:</strong> 1번 · 2번 (Q도 2번) · <strong class="text-sky-300">도적 은신</strong> 중에는 몬스터 앞에서 1초 가만히 서 있거나 스페이스로 공격하면 기습 즉사 (강한 보스는 10배)</li>
                 <li><strong class="text-emerald-300">아이템:</strong> 3 체력 · 4 마나 · 5 각성 · 6 바비큐 · 7 장화 · 8 방패 · 9 강화석 · 0 무기 · − 흡혈</li>
                 <li><strong class="text-purple-300">소환사:</strong> 2번 = 영혼 고르기 창 → 숫자 키로 칸 선택 · V = 영혼 책 (칸에 넣고 빼기) · 화면 아래 영혼 칸을 눌러도 소환됩니다</li>
+                <li><strong class="text-amber-300">👑 신분 상승:</strong> 레벨 30부터 몬스터를 잡으면 가끔(일반 1% · 보스 10%) 커다란 수정 구슬이 떨어져요. 1분 안에 주우면 금빛으로 변하고 이동속도·공격 속도·공격력이 1.2배!</li>
                 <li><strong class="text-amber-300">😜 L키:</strong> "L을 가져가!" 놀리기 춤 (친구 화면에도 보이고 소리도 나요 · 춤 도중 L을 한 번 더 누르면 멈춤)</li>
                 <li><strong class="text-amber-300">📊 능력치:</strong> 왼쪽 위 MP 아래 “⚔️ 1초당 · 🐾 펫” 줄을 누르면 내 공격력과 펫 공격력을 자세히 볼 수 있습니다 (N키)</li>
                 <li><strong class="text-rose-300">허수아비:</strong> 마을 오른쪽 위 허수아비를 때리면 최근 10초 동안 준 피해가 표시됩니다 (직업 비교용)</li>
@@ -3193,6 +3194,8 @@
         const legSwing = p.isMoving ? Math.sin(p.walkFrame) * 6 : 0;
 
         const dancing = p.tauntT > 0;
+        drawAscendedNow = !!p.ascended;
+        if (p.ascended) drawAscAura(p);                                      // 👑 금빛 기운
         if (dancing) { const hp_ = tauntHop(p); ctx.translate(hp_.x, hp_.y); }   // "L을 가져가!" 춤: 좌우로 깡충
         ctx.save();
         ctx.scale(p.facing || 1, 1);
@@ -3251,9 +3254,12 @@
         if (!p.noLabel) {
         ctx.font = 'bold 11px "Noto Sans KR"';
         ctx.textAlign = 'center';
-        ctx.fillStyle = p === player ? '#fde047' : '#38bdf8';
-        ctx.fillText(`${CLASS_CFG[pcls] ? CLASS_CFG[pcls].icon : ''} Lv.${p.level || 1} ${p.name || '마법사'}`, 0, (pcls === 'knight' ? -66 : -54) + bob);
+        ctx.fillStyle = p.ascended ? '#fbbf24' : (p === player ? '#fde047' : '#38bdf8');
+        if (p.ascended) { ctx.save(); ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 8; }
+        ctx.fillText(`${p.ascended ? '👑 ' : ''}${CLASS_CFG[pcls] ? CLASS_CFG[pcls].icon : ''} Lv.${p.level || 1} ${p.name || '마법사'}`, 0, (pcls === 'knight' ? -66 : -54) + bob);
+        if (p.ascended) ctx.restore();
         }
+        drawAscendedNow = false;
 
         if (p.stunTimer && p.stunTimer > 0) {
             ctx.save();
@@ -3892,7 +3898,7 @@
         // 🔮 소환사
         { id: 'skull_staff',      name: '영혼석 지팡이',     grade: 'common',    cls: 'summoner', bonus: 0.06, desc: '+6% (소환수에게도 적용)' },
         { id: 'bone_flute',       name: '뼈 피리',           grade: 'uncommon',  cls: 'summoner', bonus: 0.08, desc: '+8% · 소환수 체력 +25%' },
-        { id: 'soul_lantern',     name: '영혼 등불',         grade: 'rare',      cls: 'summoner', bonus: 0.10, desc: '+10% · 소환 시간 +10초' },
+        { id: 'soul_lantern',     name: '영혼 등불',         grade: 'rare',      cls: 'summoner', bonus: 0.10, desc: '+10% · 소환 시간 +20초 (80초)' },
         { id: 'storm_orb',        name: '폭풍 수정구',       grade: 'epic',      cls: 'summoner', bonus: 0.12, desc: '+12% · 저주 구슬이 터지며 주변 폭발 (40%)' },
         { id: 'blood_scythe',     name: '흡혈 낫',           grade: 'legendary', cls: 'summoner', bonus: 0.20, desc: '+20% · 소환수 피해 3% 흡혈 · 내 공격 흡혈 2% · 20번에 1번 크리티컬 (2배)' },
     ];
@@ -4069,6 +4075,14 @@
 
     // 손에 든 모습 (지팡이 대신)
     function drawWeaponHeld(c, id, attackAnim) {
+        if (drawAscendedNow && !c.__ascW) {                                 // 👑 신분 상승: 무기가 황금색 (지팡이는 더 크게)
+            const big = /staff|tome|def_orb|def_bone|lantern|orb|flute|scythe/.test(id || '') ? 1.35 : 1.15;
+            c.save(); c.__ascW = true;
+            c.filter = 'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.2) drop-shadow(0 0 4px #fbbf24)';
+            c.scale(big, big);
+            try { drawWeaponHeld(c, id, attackAnim); } finally { c.__ascW = false; c.filter = 'none'; c.restore(); }
+            return;
+        }
         c.save();
         c.translate(9, -4);
         c.rotate((attackAnim || 0) * 0.6 + 0.15);
@@ -5603,6 +5617,7 @@
     function getEffectiveAtk(noWeapon) {
         let base = player.atk + (playerHome.decors.statue ? 12 : 0) + Math.floor(player.level * 3.5);
         if (player.superBuffTimer > 0) base = Math.floor(base * BAL.items.superMul);
+        if (player.ascended) base = Math.floor(base * ASC.mul);               // 👑 신분 상승: 공격력 1.2배
         if (!noWeapon) { base = Math.floor(base * weaponAtkMul()); if (player.roarTimer > 0) base = Math.floor(base * (player.roarMul || 1)); }   // 장착한 무기의 공격력 보너스
         return Math.max(8, Math.floor(base * 0.42));
     }
@@ -5621,7 +5636,7 @@
             return;
         }
         player.mp = Math.max(0, player.mp - manaCost);
-        player.shootCooldown = mageShotFrames(lv);
+        player.shootCooldown = Math.max(6, Math.round(mageShotFrames(lv) / ascMul()));   // 👑 신분 상승: 공격 속도 1.2배
         if (player.atkSlowTimer > 0) player.shootCooldown = Math.round(player.shootCooldown * 1.25);
         if (player.roarTimer > 0) player.shootCooldown = Math.round(player.shootCooldown / (player.roarMul || 1));
         player.attackAnim = 1.0;
@@ -5857,6 +5872,7 @@
         if (!info) return;
         if (mpRole !== 'solo' && info.killer !== window.cloudUserId && Math.hypot(player.x - info.x, player.y - info.y) > PARTY_RANGE) return;
         const deadX = info.x, deadY = info.y;
+        maybeDropAscOrb(info);
         player.kills++;
         player.exp += computeKillExp(info.type, info.exp);
 
@@ -6796,7 +6812,7 @@
         } else if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy); dx /= len; dy /= len;
             player.moveAngle = Math.atan2(dy, dx);
-            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1) * (player.cls === 'archer' && player.rapidTimer > 0 ? BAL.classes.archer.s2.speed : 1);
+            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1) * (player.cls === 'archer' && player.rapidTimer > 0 ? BAL.classes.archer.s2.speed : 1) * ascMul();   // 👑 이동속도 1.2배
             const spd = player.speed * buffMult * (player.mslowTimer > 0 ? 0.6 : 1) * (inDinoTar(player.x, player.y) ? 0.6 : 1);   // 타르: 60%   // 번개 해파리 감전: 1초간 느려짐
             let nextX = player.x + dx * spd, nextY = player.y + dy * spd;
             const onBridge = Math.abs(nextY - BRIDGE_Y) < 65 || Math.abs(nextY - NORTH_BRIDGE_Y) < 55;
@@ -6998,6 +7014,7 @@
             if (m.stabAnim && m.stabAnim > 0) m.stabAnim--;
             if (m.frozenTimer && m.frozenTimer > 0) { m.frozenTimer = Math.max(0, m.frozenTimer - 1/60); continue; }
             if (m.stunT > 0) { m.stunT = Math.max(0, m.stunT - 1/60); continue; }       // 기절(방패 돌진 · 연막 · 거미줄 영혼)
+            if (m.slowUntil > Date.now() && (m._slowSkip = !m._slowSkip)) continue;   // 감전 · 먹물: 절반 속도
             if (m.isDummy) continue;
             if (P === STEALTH_HOLD) { m.latched = false; m.chargeTimer = 0; m.chargeWindup = 0; m.walkFrame += 0.04; continue; }
 
@@ -7381,7 +7398,8 @@
                     }
                     const wFrz = proj.wFrost ? weaponFrost(m) : 0;
                     damageMonster(m, j, dmgOut, wFrz, proj.summonId ? 'summon:' + proj.summonId : undefined);
-                    if (proj.summonWeb && !m.isSupremeBoss && monsters.indexOf(m) >= 0) stunMonster(m, 1);
+                    if (proj.summonWeb && monsters.indexOf(m) >= 0) summonWebHit(m);          // 거미 소환수: 보스도 묶임 (보스 1초)
+                    if (proj.summonSlow && monsters.indexOf(m) >= 0) summonSlowHit(m);        // 해파리 · 오징어: 느려짐
                     if (proj.curse) m.cursedUntil = Date.now() + BAL.classes.summoner.curseMs;
                     if (proj.isPlayerShot && player.vampTimer > 0) playerVampHeal(dmgOut, 0);
                     if (proj.wBurn || proj.wChain) weaponOnHit(proj, m, dmgOut);
@@ -7633,7 +7651,7 @@
                 chatTimer: rp.chatTimer || 0,
                 weapon: rp.weapon || '',
                 cls: rp.cls || 'mage',                                      // 친구 직업 모습 (말 탄 기사 · 은신 도적 등)
-                horseBuffT: rp.horseBuffT || 0, horseRearT: rp.horseRearT || 0, stealthTimer: rp.stealthTimer || 0, tauntT: rp.tauntT || 0
+                horseBuffT: rp.horseBuffT || 0, horseRearT: rp.horseRearT || 0, stealthTimer: rp.stealthTimer || 0, tauntT: rp.tauntT || 0, ascended: !!rp.asc
             });
             if (Array.isArray(rp.petsList)) {
                 const rLen = rp.petsList.length;
@@ -7652,6 +7670,14 @@
         drawPets();
 
         for (const proj of (remoteShots.length ? projectiles.concat(remoteShots) : projectiles)) {
+            if (proj.summonWeb) {                                          // 거미 소환수의 거미줄 그물
+                ctx.save(); ctx.translate(proj.x, proj.y); ctx.rotate(performance.now() * 0.01);
+                ctx.strokeStyle = 'rgba(248,250,252,0.95)'; ctx.lineWidth = 1.5;
+                for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 13, Math.sin(a) * 13); ctx.stroke(); }
+                for (const rr of [5, 9.5, 13]) { ctx.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; if (k) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); }
+                ctx.restore();
+                continue;
+            }
             if (proj.shotStyle && proj.shotStyle.startsWith('m_')) {      // 친구의 근접 베기
                 const st = proj.shotStyle.slice(2), crit = st.endsWith('!');
                 drawMeleeSlashAt(ctx, proj.x, proj.y, proj.angle, proj.radius, crit ? st.slice(0, -1) : st, crit, (proj.life || 0) / 12);
@@ -8340,6 +8366,8 @@
                     m.frozenTimer = f;
                 }
             }
+            if (f === -10) { webSnare(m); continue; }                          // 손님 소환수의 거미줄
+            if (f === -11) { m.slowUntil = Date.now() + 3000; continue; }      // 손님 소환수의 감전 · 먹물
             damageMonster(m, monsters.indexOf(m), d, f === -7 ? -7 : 0, pkt.u);
         }
     }
@@ -10574,7 +10602,7 @@
             },
             summoner: {
                 mul: 1.0, range: 340, curseMs: 3000, curseBonus: 0.20,   // 기본 공격 = 마법사와 같은 피해 · 레벨 따라 여러 발
-                summonBudget: 0.60, summonHp: 0.50, duration: 20, lanternBonus: 10, maxZoneBonus: 0.15,   // 소환수 전체 힘 = 마법사의 60%
+                summonBudget: 0.60, summonHp: 0.50, duration: 60, lanternBonus: 20, atkSpd: 2, maxZoneBonus: 0.15,   // 소환수 공격 속도 2배 ·   // 소환수 전체 힘 = 마법사의 60%
                 aggroNear: 450, aggroWeight: 0.5,                                             // 근처(450)에 소환수가 있으면 몬스터는 나보다 소환수를 먼저 노림
                 s1: { cd: 25, mp: 60, radiusMul: 1.0, time: 5 },                              // 가시의 땅 (뇌전과 같은 범위·피해)
                 s2: { cd: 2, mp: 25 },                                                        // 몬스터 소환
@@ -10585,7 +10613,7 @@
         thunder: { mul: 3.2, radius: 520 },                                                   // 마법사 천벌뇌전 (범위 기술의 기준)
         weapon: { plusEach: 0.01, gacha: { miss: 35, common: 27, uncommon: 20, rare: 11, epic: 4, legendary: 3, pity: 60 } },
         pets: { ccEveryMs: 4000, pct: { fairy: 0.03, wolf: 0.035, babydragon: 0.04, fox: 0.04, phoenix: 0.045, golem: 0.045, unicorn: 0.045, cosmicdragon: 0.055, cosmounicorn: 0.06 } },
-        items: { superMul: 1.5, superCd: 45, foodPerLevel: 3, foodHpFrac: 0.3, stonePerLevel: 3, stoneAtk: 6, bootsMul: 1.4, bootsTime: 15, bootsCd: 40, shieldTime: 5, shieldCd: 40, shieldMax: 3 },
+        items: { superMul: 1.5, superCd: 45, foodPerLevel: 10, foodHpFrac: 0.3, stonePerLevel: 10, stoneAtk: 6, bootsMul: 1.4, bootsTime: 15, bootsCd: 40, shieldTime: 5, shieldCd: 40, shieldMax: 5 },
         boss: { hp: 0.6, atk: 0.7, enrageAtk: 1.5, enrageReduce: 0.3, enrageDodge: 0.15 }
     };
 
@@ -10604,7 +10632,7 @@
                     s1: { icon: '☠️', name: '독가스 살포', desc: '내 자리에 보라색 독가스를 깔기 (뇌전 범위 · 5초)' }, s2: { icon: '👤', name: '은신', desc: '투명인간 (최대 10초) · 몹 앞에서 1초 가만히 서 있거나 스페이스로 공격하면 즉사 (강한 보스는 10배)' } },
         summoner: { name: '소환사', icon: '🔮', role: '소환수와 함께 싸우기', hp: 1.44, mp: 1.2, speed: 4.8, robe: '#3b0764',
                     good: '마법사처럼 여러 발 공격 + 잡았던 몬스터 소환 · 근처 몬스터가 소환수를 먼저 노림 · 저주로 소환수 강화', weak: '소환수가 없을 때는 마법사와 비슷한 힘',
-                    s1: { icon: '🌵', name: '가시의 땅', desc: '내 주변(뇌전 크기) 땅에서 가시나무가 솟아 5초간 공격' }, s2: { icon: '👾', name: '몬스터 소환', desc: '영혼 칸의 몬스터를 불러냄 (20초)' } }
+                    s1: { icon: '🌵', name: '가시의 땅', desc: '내 주변(뇌전 크기) 땅에서 가시나무가 솟아 5초간 공격' }, s2: { icon: '👾', name: '몬스터 소환', desc: '영혼 칸의 몬스터를 불러냄 (60초 · 공격 속도 2배)' } }
     };
 
     function classCfg() { return CLASS_CFG[player.cls] || CLASS_CFG.mage; }
@@ -10659,6 +10687,7 @@
         let f = base;
         if (player.atkSlowTimer > 0) f *= 1.25;
         if (player.roarTimer > 0) f /= (player.roarMul || 1);
+        f /= ascMul();                                                     // 👑 신분 상승: 공격 속도 1.2배
         return Math.max(6, Math.round(f));
     }
     function nearestMonster(range, ox, oy, filter) {
@@ -11337,18 +11366,35 @@
                 sm.face = Math.cos(a) < 0 ? -1 : 1;
                 return dd;
             };
+            if (sm.type === 'golem_magma' || sm.type === 'swamp_toad') {   // 고유 기술 (따라다니면서도 씀)
+                sm.skillT = (sm.skillT == null ? 60 : sm.skillT) - 1;
+                if (sm.skillT <= 0) {
+                    if (sm.type === 'golem_magma') {                          // 🌋 용암 충격파: 주변 몹 모두
+                        const near = monsters.filter(o => o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - sm.x, o.y - sm.y) < 230 + o.radius);
+                        if (near.length) {
+                            sm.skillT = 200; d.slamAnim = 24;
+                            mpShockRing(sm.x, sm.y + 10, 240, '#fb923c');
+                            for (const o of near) summonDealDamage(sm, o, sm.dps * 1.1);
+                        } else sm.skillT = 20;
+                    } else {                                                  // 🐸 독두꺼비 혀: 멀리 있는 몹 한 마리
+                        const o = findTarget(sm, 290);
+                        if (o) { sm.skillT = 150; mpTongue(sm.x, sm.y - 6, o.x, o.y - 8); summonDealDamage(sm, o, sm.dps * 1.5); playSound('hit'); }
+                        else sm.skillT = 20;
+                    }
+                }
+            }
             // ---- 원거리: 따라 걸으면서 쏨 ----
             if (sm.ranged) {
                 goTo(fx, fy);
                 const tgt = findTarget(sm, 320);
                 if (tgt) sm.face = tgt.x < sm.x ? -1 : 1;
                 if (tgt && sm.atkT <= 0) {
-                    const iv = 50; sm.atkT = iv;
+                    const iv = 50; sm.atkT = Math.round(iv / BAL.classes.summoner.atkSpd);   // 공격 속도 2배 (한 발 피해는 그대로)
                     const a0 = Math.atan2(tgt.y - sm.y, tgt.x - sm.x);
                     const nshot = Math.max(1, Math.min(3, d.rangedPatterns || 1)), per = Math.max(1, Math.round(sm.dps * iv / 60 / nshot));
                     for (let s = 0; s < nshot; s++) {
                         const a2 = a0 + (s - (nshot - 1) / 2) * 0.16, spd = Math.min(11, d.rangedSpeed || 8);
-                        projectiles.push({ x: sm.x, y: sm.y - 12, vx: Math.cos(a2) * spd, vy: Math.sin(a2) * spd, radius: 7, damage: per, color: d.rangedColor || '#c084fc', life: Math.round(380 / spd), summonId: sm.id, summonWeb: sm.web, passBabies: isBossMon(tgt) });
+                        projectiles.push({ x: sm.x, y: sm.y - 12, vx: Math.cos(a2) * spd, vy: Math.sin(a2) * spd, radius: sm.web ? 12 : 7, damage: per, color: d.rangedColor || '#c084fc', life: Math.round(380 / spd), summonId: sm.id, summonWeb: sm.web, summonSlow: SLOW_TYPES.includes(sm.type), passBabies: isBossMon(tgt) });
                         if (s === 0) mpRecordShot(sm.x, sm.y - 12, a0, [0], spd, '', d.rangedColor || '#c084fc', 7, Math.round(380 / spd), 0);
                     }
                 }
@@ -11401,13 +11447,14 @@
                 sm.face = tgt.x < sm.x ? -1 : 1;
                 if (sm.latch && dist <= touch + 4) {                      // 흡혈모기형: 달라붙어 빨아먹기
                     sm.x = tgt.x + Math.cos(d.walkFrame) * 14; sm.y = tgt.y + Math.sin(d.walkFrame) * 10; d.walkFrame += 0.3;
-                    if (sm.atkT <= 0) { sm.atkT = 30; const dealt = summonDealDamage(sm, tgt, sm.dps * 0.5); sm._hp = Math.min(sm.maxHp, sm._hp + dealt * 0.5); }
+                    if (sm.atkT <= 0) { sm.atkT = Math.round(30 / BAL.classes.summoner.atkSpd); const dealt = summonDealDamage(sm, tgt, sm.dps * 0.5); sm._hp = Math.min(sm.maxHp, sm._hp + dealt * 0.5); }
                     continue;
                 }
                 if (dist > touch) goTo(tgt.x - Math.cos(Math.atan2(tgt.y - sm.y, tgt.x - sm.x)) * (touch - 2), tgt.y - Math.sin(Math.atan2(tgt.y - sm.y, tgt.x - sm.x)) * (touch - 2), 1.15);
                 if (dist <= touch + 4 && sm.atkT <= 0) {
-                    sm.atkT = 40;
+                    sm.atkT = Math.round(40 / BAL.classes.summoner.atkSpd);       // 공격 속도 2배 (한 방 피해는 그대로)
                     summonDealDamage(sm, tgt, sm.dps * 40 / 60);
+                    if (SLOW_TYPES.includes(sm.type)) summonSlowHit(tgt);
                     for (let q = 0; q < 4; q++) particles.push({ x: tgt.x + (Math.random() - 0.5) * 16, y: tgt.y - 10 + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, size: 4, color: '#d8b4fe', life: 12 });
                 }
             }
@@ -11563,6 +11610,7 @@
         summonsTick();
         netRemoteTick();
         poisonTick();
+        ascOrbTick();
         if (player.tauntT > 0) { player.tauntT = Math.max(0, player.tauntT - dt); if (player.tauntT === 0) stopTauntSound('me'); }
         if (++classTickN % 15 === 0) { updateSoulBarTimers(); updateSoulPick(); updateDpsHud(); if (classTickN % 60 === 0) { renderSoulModal(); renderStatsModal(); } }
     }
@@ -11585,6 +11633,8 @@
                 ctx.restore();
             }
             if (m.cursedUntil > now) { ctx.save(); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔮', m.x + m.radius * 0.6, m.y - m.radius - 4); ctx.restore(); }
+            if (m.webUntil > now) drawWebOn(m);
+            if (m.slowUntil > now) { ctx.save(); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐢', m.x - m.radius * 0.6, m.y - m.radius - 4); ctx.restore(); }
         }
         for (const sm of summons) {                                       // 돌진 준비: 빨간 줄 (원래 몬스터처럼)
             if (sm.mode !== 'windup') continue;
@@ -11608,7 +11658,7 @@
             try { renderMonsterAppearance(ctx, sm.d, sm.face || 1); } catch (e) {}
             ctx.restore();
             ctx.restore();
-            drawAllyRing(sm.x, sm.y - 64, 1, tt + sm.id * 400);
+            drawAllyRing(sm.x, sm.y - 64, 1, tt + sm.id * 400, player.ascended);
             const w = 40, hpR = Math.max(0, sm._hp / sm.maxHp), lifeR = Math.max(0, sm.life / sm.maxLife);
             ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(sm.x - w / 2 - 1, sm.y - 52, w + 2, 8);
             ctx.fillStyle = '#c084fc'; ctx.fillRect(sm.x - w / 2, sm.y - 51, w * hpR, 4);
@@ -11616,6 +11666,7 @@
         }
         drawRemoteSummons(view);
         drawBlastRings();
+        drawAscOrb();
         if (player.stealthTimer > 0) {                                    // 은신: 남은 시간 · 기습 게이지 · 목표
             ctx.save();
             ctx.font = '900 12px "Noto Sans KR"'; ctx.textAlign = 'center'; ctx.fillStyle = '#e2e8f0';
@@ -11653,7 +11704,7 @@
         return {
             cls: player.cls || 'mage',
             hb: player.horseBuffT > 0 ? 1 : 0, hr: horseRearSeq, kb: knightBoltSeq,
-            st: player.stealthTimer > 0 ? 1 : 0, tl: tauntSeq, td: player.tauntT > 0 ? 1 : 0,
+            st: player.stealthTimer > 0 ? 1 : 0, tl: tauntSeq, td: player.tauntT > 0 ? 1 : 0, asc: player.ascended ? 1 : 0,
             zs: netEncodeZones(), sm: netEncodeSummons()
         };
     }
@@ -11769,7 +11820,7 @@
             try { renderMonsterAppearance(ctx, s.d, s.face || 1); } catch (e) {}
             ctx.restore();
             ctx.restore();
-            drawAllyRing(s.x, s.y - 64, 1, tt + s.id * 400);
+            drawAllyRing(s.x, s.y - 64, 1, tt + s.id * 400, !!((window.remotePlayersMap || {})[s.owner] || {}).asc);
             const w = 40;
             ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(s.x - w / 2 - 1, s.y - 52, w + 2, 8);
             ctx.fillStyle = '#c084fc'; ctx.fillRect(s.x - w / 2, s.y - 51, w * Math.max(0, s.hpR), 4);
@@ -11855,14 +11906,129 @@
         ctx.restore();
     }
 
+    // =====================================================================
+    // 👑 신분 상승: Lv30 이상, 몬스터를 잡으면 가끔 커다란 수정 구슬 (일반 1% · 보스 10%)
+    // =====================================================================
+    const ASC = { minLv: 30, chance: 0.01, bossChance: 0.10, mul: 1.2, orbLife: 60000 };
+    let ascOrb = null;
+    let drawAscendedNow = false;                                          // 지금 그리는 캐릭터가 신분 상승했는지 (무기 금색으로)
+    function ascMul() { return player.ascended ? ASC.mul : 1; }
+    function maybeDropAscOrb(info) {
+        if (player.ascended || ascOrb || player.level < ASC.minLv) return;
+        if (mpRole !== 'solo' && info.killer !== window.cloudUserId) return;     // 잡은 사람에게만
+        const boss = /^boss_/.test(info.type || '') && info.type !== 'boss_minion';
+        if (Math.random() >= (boss ? ASC.bossChance : ASC.chance)) return;
+        ascOrb = { x: info.x, y: info.y, born: Date.now() };
+        addFloatingText(info.x, info.y - 70, '✨ 신분 상승의 구슬이 나타났다! ✨', '#fde047');
+        addFloatingText(player.x, player.y - 80, '💎 구슬을 주우면 신분이 상승합니다! (1분 안에)', '#fef3c7');
+        playSound('levelup');
+    }
+    function ascOrbTick() {
+        if (!ascOrb) return;
+        if (player.ascended || Date.now() - ascOrb.born > ASC.orbLife) { if (!player.ascended) addFloatingText(player.x, player.y - 60, '💨 구슬이 사라졌습니다... 다음 기회에!', '#94a3b8'); ascOrb = null; return; }
+        if (Math.random() < 0.5) particles.push({ x: ascOrb.x + (Math.random() - 0.5) * 50, y: ascOrb.y - 30 + (Math.random() - 0.5) * 40, vx: (Math.random() - 0.5) * 1.5, vy: -1 - Math.random() * 1.5, size: 3 + Math.random() * 4, color: ['#fde047', '#f0abfc', '#67e8f9', '#ffffff'][Math.floor(Math.random() * 4)], life: 28 });
+        if (Math.hypot(player.x - ascOrb.x, player.y - ascOrb.y) < 46) ascend();
+    }
+    function ascend() {
+        player.ascended = true; ascOrb = null;
+        for (let k = 0; k < 70; k++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6; particles.push({ x: player.x, y: player.y - 15, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, size: 4 + Math.random() * 6, color: k % 3 ? '#fde047' : '#fff7ed', life: 40 }); }
+        screenShake = 14; critFlash();
+        addFloatingText(player.x, player.y - 95, '👑 신분 상승! 👑', '#fde047');
+        addFloatingText(player.x, player.y - 72, '이동속도 · 공격 속도 · 공격력 1.2배', '#fef3c7');
+        playSound('levelup');
+        setTimeout(() => addFloatingText(player.x, player.y - 60, '💾 잊지 말고 저장해 두세요!', '#93c5fd'), 1500);
+    }
+    function drawAscOrb() {
+        if (!ascOrb) return;
+        const t = performance.now(), o = ascOrb, by = o.y - 34 + Math.sin(t * 0.004) * 7;
+        ctx.save();
+        const pillar = ctx.createLinearGradient(0, by - 300, 0, o.y);       // 빛기둥
+        pillar.addColorStop(0, 'rgba(253,224,71,0)'); pillar.addColorStop(1, 'rgba(253,224,71,0.35)');
+        ctx.fillStyle = pillar; ctx.fillRect(o.x - 18, by - 300, 36, 300 + (o.y - by));
+        const glow = ctx.createRadialGradient(o.x, by, 4, o.x, by, 70);
+        glow.addColorStop(0, 'rgba(255,255,255,0.8)'); glow.addColorStop(0.4, 'rgba(253,224,71,0.35)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(o.x, by, 70, 0, Math.PI * 2); ctx.fill();
+        const g = ctx.createRadialGradient(o.x - 8, by - 10, 3, o.x, by, 28);   // 무지개빛 수정 구슬
+        const hue = (t * 0.08) % 360;
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, `hsl(${hue},95%,75%)`); g.addColorStop(0.75, `hsl(${(hue + 120) % 360},90%,60%)`); g.addColorStop(1, `hsl(${(hue + 240) % 360},85%,45%)`);
+        ctx.shadowColor = '#fde047'; ctx.shadowBlur = 30;
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, by, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(o.x - 9, by - 11, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill();
+        for (let k = 0; k < 4; k++) {                                       // 십자 반짝이
+            const a = t * 0.002 + k * Math.PI / 2, r = 40 + Math.sin(t * 0.006 + k) * 6, sx = o.x + Math.cos(a) * r, sy = by + Math.sin(a) * r * 0.6, z = 5 + 3 * Math.abs(Math.sin(t * 0.01 + k));
+            ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.moveTo(sx, sy - z); ctx.lineTo(sx + z * 0.25, sy); ctx.lineTo(sx, sy + z); ctx.lineTo(sx - z * 0.25, sy); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(sx - z, sy); ctx.lineTo(sx, sy + z * 0.25); ctx.lineTo(sx + z, sy); ctx.lineTo(sx, sy - z * 0.25); ctx.closePath(); ctx.fill();
+        }
+        ctx.font = '900 13px "Noto Sans KR"'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde047';
+        ctx.fillText(`👑 신분 상승의 구슬 (${Math.ceil((ASC.orbLife - (Date.now() - o.born)) / 1000)}초)`, o.x, by - 44);
+        ctx.restore();
+        if (Math.hypot(o.x - player.x, o.y - player.y) > 500) {           // 멀리 있으면 화살표로 방향 알려 줌
+            const a = Math.atan2(o.y - player.y, o.x - player.x), ax = player.x + Math.cos(a) * 90, ay = player.y - 10 + Math.sin(a) * 90;
+            ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -10); ctx.lineTo(-3, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+    }
+    function drawAscAura(p) {                                             // 신분 상승: 금빛 기운 · 반짝이 (몸 뒤)
+        const t = performance.now();
+        ctx.save();
+        const g = ctx.createRadialGradient(0, -14, 6, 0, -14, 52);
+        g.addColorStop(0, 'rgba(253,224,71,0.38)'); g.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -14, 52 + Math.sin(t * 0.005) * 4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(251,191,36,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 15, 24 + Math.sin(t * 0.006) * 2, 8, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 5; k++) {
+            const a = t * 0.0025 + k * 1.26, r = 30 + Math.sin(t * 0.004 + k) * 6, sx = Math.cos(a) * r, sy = -14 + Math.sin(a) * r * 0.7, z = 2 + 2.5 * Math.abs(Math.sin(t * 0.008 + k));
+            ctx.fillStyle = k % 2 ? '#fde047' : '#fffbeb';
+            ctx.beginPath(); ctx.moveTo(sx, sy - z * 1.6); ctx.lineTo(sx + z * 0.4, sy); ctx.lineTo(sx, sy + z * 1.6); ctx.lineTo(sx - z * 0.4, sy); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(sx - z * 1.6, sy); ctx.lineTo(sx, sy + z * 0.4); ctx.lineTo(sx + z * 1.6, sy); ctx.lineTo(sx, sy - z * 0.4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // ---- 소환수 고유 기술: 거미줄 묶기 · 느려지게 (같이 할 때는 방장 화면 몬스터에 적용) ----
+    const SLOW_TYPES = ['sea_jelly', 'sea_squidling'];
+    function webSnare(m) {                                                // 방장(또는 혼자): 실제로 묶기
+        const now = Date.now();
+        if (!m || m.isDummy || now < (m.webImmuneUntil || 0)) return false;
+        const sec = isBossMon(m) ? 1 : 2;                                  // 보스는 1초
+        m.webImmuneUntil = now + (sec + 3) * 1000;                        // 풀린 뒤 3초는 다시 안 묶임
+        m.stunT = Math.max(m.stunT || 0, sec);
+        m.webUntil = now + sec * 1000;
+        return true;
+    }
+    function summonWebHit(m) {
+        const now = Date.now();
+        if (!m || m.isDummy || now < (m.webImmuneUntil || 0)) return;
+        if (mpRole === 'client') {                                        // 손님: 방장에게 알리고, 내 화면에도 거미줄 표시
+            const sec = isBossMon(m) ? 1 : 2;
+            m.webImmuneUntil = now + (sec + 3) * 1000; m.webUntil = now + sec * 1000;
+            if (m.nid && window.MPNet) window.MPNet.queueHit(m.nid, 1, -10);
+        } else if (!webSnare(m)) return;
+        addFloatingText(m.x, m.y - m.radius - 30, isBossMon(m) ? '🕸️ 거미줄! (보스 1초)' : '🕸️ 거미줄에 묶임! (2초)', '#f8fafc');
+        playSound('freeze');
+    }
+    function summonSlowHit(m) {                                           // 해파리 감전 · 오징어 먹물: 3초간 절반 속도
+        if (!m || m.isDummy) return;
+        m.slowUntil = Date.now() + 3000;
+        if (mpRole === 'client' && m.nid && window.MPNet) window.MPNet.queueHit(m.nid, 1, -11);
+    }
+    function drawWebOn(m) {                                               // 묶인 몬스터 위 거미줄
+        const r = m.radius + 10, cx = m.x, cy = m.y - 8;
+        ctx.save(); ctx.strokeStyle = 'rgba(248,250,252,0.9)'; ctx.lineWidth = 1.6;
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); }
+        for (const rr of [r * 0.35, r * 0.65, r]) { ctx.beginPath(); for (let k = 0; k <= 8; k++) { const a = k * Math.PI / 4, x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+        ctx.restore();
+    }
+
     // 내 편 표시: 머리 위 빛나는 보라색 링 + 반짝이
-    function drawAllyRing(x, y, size, tt) {
+    function drawAllyRing(x, y, size, tt, gold) {
         ctx.save();
         ctx.translate(x, y + Math.sin(tt * 0.004) * 2);
-        ctx.shadowColor = '#e879f9'; ctx.shadowBlur = 12;
-        ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 3.2 * size;
+        ctx.shadowColor = gold ? '#f59e0b' : '#e879f9'; ctx.shadowBlur = 12;
+        ctx.strokeStyle = gold ? '#fde68a' : '#e9d5ff'; ctx.lineWidth = 3.2 * size;
         ctx.beginPath(); ctx.ellipse(0, 0, 13 * size, 4.5 * size, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.4 * size;
+        ctx.strokeStyle = gold ? '#f59e0b' : '#c084fc'; ctx.lineWidth = 1.4 * size;
         ctx.beginPath(); ctx.ellipse(0, 0, 13 * size, 4.5 * size, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.shadowBlur = 0;
         for (let k = 0; k < 3; k++) {                                    // 반짝이
@@ -11893,10 +12059,11 @@
                 ctx.shadowColor = '#fde047'; ctx.shadowBlur = 12;
             }
             // 꼬리
-            ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            const GOLD = !!p.ascended;
+            ctx.strokeStyle = GOLD ? '#f59e0b' : '#d6d3d1'; ctx.lineWidth = 5; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(-18, -2); ctx.quadraticCurveTo(-30, 2 + gait * 2, -27, 13); ctx.stroke();
             // 다리 (뒤 2 · 앞 2)
-            ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 4.5;
+            ctx.strokeStyle = GOLD ? '#d97706' : '#a8a29e'; ctx.lineWidth = 4.5;
             const leg = (x, sw, front) => {
                 ctx.beginPath(); ctx.moveTo(x, 3);
                 if (front && rear > 0.2) { ctx.lineTo(x + 6, 9 - rear * 4); ctx.lineTo(x + 2, 14 - rear * 6); }   // 앞발을 들어 올림
@@ -11908,7 +12075,7 @@
             };
             leg(-14, -gait * 4, false); leg(-9, gait * 4, false); leg(10, gait * 4, true); leg(15, -gait * 4, true);
             // 몸통
-            ctx.fillStyle = '#f5f5f4'; ctx.strokeStyle = '#78716c'; ctx.lineWidth = 1.6;
+            ctx.fillStyle = GOLD ? '#fcd34d' : '#f5f5f4'; ctx.strokeStyle = GOLD ? '#b45309' : '#78716c'; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.ellipse(0, -1, 20, 9.5, 0, 0, PI2); ctx.fill(); ctx.stroke();
             // 목 · 머리
             ctx.beginPath(); ctx.moveTo(11, -6); ctx.lineTo(19, -20); ctx.lineTo(25, -17); ctx.lineTo(19, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -11917,8 +12084,8 @@
             ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, -1.5, 1.3, 0, PI2); ctx.fill();
             ctx.fillStyle = '#57534e'; ctx.beginPath(); ctx.arc(10, 1, 1, 0, PI2); ctx.fill();
             ctx.restore();
-            ctx.fillStyle = '#f5f5f4'; ctx.beginPath(); ctx.moveTo(21, -22); ctx.lineTo(20, -28); ctx.lineTo(24, -23); ctx.closePath(); ctx.fill(); ctx.stroke();   // 귀
-            ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 3;                                                                           // 갈기
+            ctx.fillStyle = GOLD ? '#fcd34d' : '#f5f5f4'; ctx.beginPath(); ctx.moveTo(21, -22); ctx.lineTo(20, -28); ctx.lineTo(24, -23); ctx.closePath(); ctx.fill(); ctx.stroke();   // 귀
+            ctx.strokeStyle = GOLD ? '#f59e0b' : '#a8a29e'; ctx.lineWidth = 3;                                                        // 갈기
             ctx.beginPath(); ctx.moveTo(19, -23); ctx.quadraticCurveTo(13, -14, 10, -6); ctx.stroke();
             // 안장 천 (직업 색)
             ctx.fillStyle = robe; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
@@ -11928,10 +12095,10 @@
             const rb = bob * 0.5;
             ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.roundRect(-3, -8 + rb, 6, 12, 2); ctx.fill();                          // 다리
             ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(-5, -26 + rb); ctx.quadraticCurveTo(-18, -14 + rb, -14, -4 + rb); ctx.lineTo(-2, -8 + rb); ctx.closePath(); ctx.fill();   // 망토
-            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+            ctx.fillStyle = GOLD ? '#fbbf24' : '#94a3b8'; ctx.strokeStyle = GOLD ? '#92400e' : '#334155'; ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.roundRect(-7, -27 + rb, 14, 19, 5); ctx.fill(); ctx.stroke();                                    // 갑옷
-            ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.roundRect(-4.5, -25 + rb, 9, 7, 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(0, -34 + rb, 8, 0, PI2); ctx.fillStyle = '#94a3b8'; ctx.fill(); ctx.stroke();                 // 투구
+            ctx.fillStyle = GOLD ? '#fef3c7' : '#cbd5e1'; ctx.beginPath(); ctx.roundRect(-4.5, -25 + rb, 9, 7, 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -34 + rb, 8, 0, PI2); ctx.fillStyle = GOLD ? '#fbbf24' : '#94a3b8'; ctx.fill(); ctx.stroke();                 // 투구
             ctx.fillStyle = '#0f172a'; ctx.fillRect(1, -36 + rb, 7, 2.6);
             ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(0, -42 + rb); ctx.quadraticCurveTo(-9, -50 + rb, -15, -38 + rb); ctx.quadraticCurveTo(-8, -42 + rb, -2, -39 + rb); ctx.closePath(); ctx.fill();
             ctx.save(); ctx.translate(-7, -17 + rb); ctx.scale(0.8, 0.8);                                                          // 방패
@@ -11986,7 +12153,7 @@
             ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.ellipse(2, -23 + bob, 5.5, 6.5, 0, 0, PI2); ctx.fill();       // 얼굴
             ctx.fillStyle = '#1e1b4b'; ctx.beginPath(); ctx.arc(0, -24 + bob, 1.3, 0, PI2); ctx.arc(5, -24 + bob, 1.3, 0, PI2); ctx.fill();
             ctx.fillStyle = 'rgba(244,114,182,0.5)'; ctx.beginPath(); ctx.arc(-1, -20.5 + bob, 1.4, 0, PI2); ctx.arc(6, -20.5 + bob, 1.4, 0, PI2); ctx.fill();
-            drawAllyRing(1, -45 + bob, 0.75, tt);
+            drawAllyRing(1, -45 + bob, 0.75, tt, !!p.ascended);
             for (let k = 0; k < 2; k++) { const a = tt * 0.003 + k * Math.PI; ctx.fillStyle = 'rgba(196,181,253,0.75)'; ctx.beginPath(); ctx.arc(Math.cos(a) * 20, -14 + Math.sin(a) * 8 + bob, 3, 0, PI2); ctx.fill(); }
         }
         const heldW = p === player ? equippedWeaponId() : (p.weapon && weaponInfo(p.weapon) ? p.weapon : null);
@@ -12061,6 +12228,7 @@
         const total = b.dps + petDpsTotal() + (c === 'summoner' ? summonDpsTotal() : 0);
         h += row('모두 합친 1초당 피해', fmtN(total), '#f472b6');
         h += `<div style="font-size:13px;font-weight:900;color:#fbbf24;margin:10px 0 2px">🛡️ 버티기</div>`;
+        if (player.ascended) h += row('👑 신분 상승', '이동속도 · 공격 속도 · 공격력 1.2배', '#fbbf24');
         h += row('체력 / 마나', `${Math.round(player.hp)} / ${player.maxHp} · ${Math.round(player.mp)} / ${player.maxMp}`, '#e2e8f0');
         if (c === 'knight') h += row('받는 피해 감소', `${player.horseBuffT > 0 ? Math.round((1 - (1 - BAL.classes.knight.dr) * (1 - BAL.classes.knight.s1.def)) * 100) + '% (포효 중)' : Math.round(BAL.classes.knight.dr * 100) + '% (포효 중 40%)'} · 때리면 ${Math.round(BAL.classes.knight.lifesteal * 100)}% 회복`, '#93c5fd');
         if (c === 'rogue') h += row('회피', `${Math.round(BAL.classes.rogue.evade * 100)}% · 은신 중에는 공격받지 않음`, '#93c5fd');
@@ -12182,7 +12350,7 @@
         if (player.cls === 'summoner' && !Object.keys(player.souls).length) { player.souls.skeleton_soldier = true; player.soulSlots = ['skeleton_soldier']; }
         player.soulSlots = player.soulSlots.filter(t => player.souls[t]).slice(0, soulSlotCount());
         player.cd1 = player.cd1 || 0; player.cd2 = player.cd2 || 0;
-        player.stealthTimer = 0; player.stealthTarget = null; player.dashTimer = 0; player.rapidTimer = 0; player.horseBuffT = 0; player.horseRearT = 0; player.roarBoltAt = 0; player.tauntT = 0; groundZones.length = 0;
+        player.stealthTimer = 0; player.stealthTarget = null; player.dashTimer = 0; player.rapidTimer = 0; player.horseBuffT = 0; player.horseRearT = 0; player.roarBoltAt = 0; player.tauntT = 0; groundZones.length = 0; player.ascended = false; ascOrb = null;
         if (!(player.hpVer >= 4)) {                                       // 예전 캐릭터: 바뀐 직업 체력 비율에 맞춰 최대 체력 올려 줌 (한 번만)
             const OLD_HP = { 1: { mage: 1.0, knight: 1.7, archer: 0.8, rogue: 0.9, summoner: 0.95 }, 2: { mage: 1.0, knight: 1.7, archer: 1.25, rogue: 1.2, summoner: 1.2 },
                              3: { mage: 1.1, knight: 1.7, archer: 1.5, rogue: 1.44, summoner: 1.44 } };
