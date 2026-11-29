@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L1.2">
+    <meta name="game-version" content="L1.3">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1821,7 +1821,7 @@
                 <li><strong class="text-sky-300">스킬:</strong> 1번 · 2번 (Q도 2번) · <strong class="text-sky-300">도적 은신</strong> 중에는 몬스터 앞에서 1초 가만히 서 있거나 스페이스로 공격하면 기습 즉사 (강한 보스는 10배)</li>
                 <li><strong class="text-emerald-300">아이템:</strong> 3 체력 · 4 마나 · 5 각성 · 6 바비큐 · 7 장화 · 8 방패 · 9 강화석 · 0 무기 · − 흡혈</li>
                 <li><strong class="text-purple-300">소환사:</strong> 2번 = 영혼 고르기 창 → 숫자 키로 칸 선택 · V = 영혼 책 (칸에 넣고 빼기) · 화면 아래 영혼 칸을 눌러도 소환됩니다</li>
-                <li><strong class="text-amber-300">👑 신분 상승:</strong> 레벨 30부터 몬스터를 잡으면 가끔(일반 1% · 보스 10%) 커다란 수정 구슬이 떨어져요. 1분 안에 주우면 금빛으로 변하고 이동속도·공격 속도·공격력이 1.2배!</li>
+                <li><strong class="text-amber-300">👑 신분 상승:</strong> 레벨 30부터 몬스터를 잡으면 가끔(일반 1% · 보스 10%) 커다란 수정 구슬이 떨어져요. 1분 안에 주우면 옷이 금색으로 변하고 이동속도·공격 속도·공격력이 1.1배!</li>
                 <li><strong class="text-amber-300">😜 L키:</strong> "L을 가져가!" 놀리기 춤 (친구 화면에도 보이고 소리도 나요 · 춤 도중 L을 한 번 더 누르면 멈춤)</li>
                 <li><strong class="text-amber-300">📊 능력치:</strong> 왼쪽 위 MP 아래 “⚔️ 1초당 · 🐾 펫” 줄을 누르면 내 공격력과 펫 공격력을 자세히 볼 수 있습니다 (N키)</li>
                 <li><strong class="text-rose-300">허수아비:</strong> 마을 오른쪽 위 허수아비를 때리면 최근 10초 동안 준 피해가 표시됩니다 (직업 비교용)</li>
@@ -3195,7 +3195,6 @@
 
         const dancing = p.tauntT > 0;
         drawAscendedNow = !!p.ascended;
-        if (p.ascended) drawAscAura(p);                                      // 👑 금빛 기운
         if (dancing) { const hp_ = tauntHop(p); ctx.translate(hp_.x, hp_.y); }   // "L을 가져가!" 춤: 좌우로 깡충
         ctx.save();
         ctx.scale(p.facing || 1, 1);
@@ -3204,7 +3203,7 @@
         if (pcls !== 'mage') {
             drawHeroBody(p, pcls, bob, legSwing);
         } else {
-        const robeColor = p.superBuffTimer > 0 ? '#b45309' : (p.robeColor || '#312e81');
+        const robeColor = p.ascended ? ASC_ROBE : p.superBuffTimer > 0 ? '#b45309' : (p.robeColor || '#312e81');   // 👑 신분 상승: 금색 옷
         ctx.fillStyle = p.superBuffTimer > 0 ? '#d97706' : robeColor;
         ctx.beginPath();
         ctx.moveTo(-6, -16 + bob); ctx.quadraticCurveTo(-22, 2 + bob, -16, 14 + bob); ctx.lineTo(-4, 12 + bob); ctx.closePath(); ctx.fill();
@@ -3255,9 +3254,7 @@
         ctx.font = 'bold 11px "Noto Sans KR"';
         ctx.textAlign = 'center';
         ctx.fillStyle = p.ascended ? '#fbbf24' : (p === player ? '#fde047' : '#38bdf8');
-        if (p.ascended) { ctx.save(); ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 8; }
         ctx.fillText(`${p.ascended ? '👑 ' : ''}${CLASS_CFG[pcls] ? CLASS_CFG[pcls].icon : ''} Lv.${p.level || 1} ${p.name || '마법사'}`, 0, (pcls === 'knight' ? -66 : -54) + bob);
-        if (p.ascended) ctx.restore();
         }
         drawAscendedNow = false;
 
@@ -4075,14 +4072,6 @@
 
     // 손에 든 모습 (지팡이 대신)
     function drawWeaponHeld(c, id, attackAnim) {
-        if (drawAscendedNow && !c.__ascW) {                                 // 👑 신분 상승: 무기가 황금색 (지팡이는 더 크게)
-            const big = /staff|tome|def_orb|def_bone|lantern|orb|flute|scythe/.test(id || '') ? 1.35 : 1.15;
-            c.save(); c.__ascW = true;
-            c.filter = 'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.2) drop-shadow(0 0 4px #fbbf24)';
-            c.scale(big, big);
-            try { drawWeaponHeld(c, id, attackAnim); } finally { c.__ascW = false; c.filter = 'none'; c.restore(); }
-            return;
-        }
         c.save();
         c.translate(9, -4);
         c.rotate((attackAnim || 0) * 0.6 + 0.15);
@@ -4374,14 +4363,26 @@
         bone_flute:       { base: 'skull_staff',    filter: 'grayscale(1) brightness(1.6)', mark: '🦴' },
         storm_orb:        { base: 'soul_lantern',   filter: 'hue-rotate(160deg) saturate(1.6)', mark: '🌀' }
     };
+    // 색 바꾼 무기: 큰 화면에 바로 필터를 걸면 아주 느려지므로, 작은 그림판에 그려서 색을 입힌 뒤 붙임
+    const LOOK_S = 240, LOOK_R = 2, lookCache = {};
+    let lookA = null;
     function drawWeaponLook(fn, c, id, a2, a3) {
         const L = WEAPON_LOOK[id];
         if (!L) return fn(c, id, a2, a3);
-        c.save();
-        const old = c.filter; c.filter = L.filter;
-        fn(c, L.base, a2, a3);
-        c.filter = old || 'none';
-        c.restore();
+        const W = LOOK_S * LOOK_R, key = id + (fn === drawWeaponIconBase ? ':i' : ':s'), now = performance.now();
+        let e = lookCache[key];
+        if (!e) { e = lookCache[key] = { cv: document.createElement('canvas'), t: -1e9 }; e.cv.width = e.cv.height = W; }
+        if (now - e.t > 60) {                                             // 0.06초에 한 번만 새로 그림 (화살이 많아도 같은 그림을 씀)
+            if (!lookA) { lookA = document.createElement('canvas'); lookA.width = lookA.height = W; }
+            const a = lookA.getContext('2d'), b = e.cv.getContext('2d');
+            a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, W, W);
+            a.setTransform(LOOK_R, 0, 0, LOOK_R, W / 2, W / 2);
+            a.save(); fn(a, L.base, a2, a3); a.restore();
+            b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, W, W);
+            b.filter = L.filter; b.drawImage(lookA, 0, 0); b.filter = 'none';   // 색 입히기는 작은 그림에 한 번만
+            e.t = now;
+        }
+        c.drawImage(e.cv, -LOOK_S / 2, -LOOK_S / 2, LOOK_S, LOOK_S);
         if (L.mark && fn === drawWeaponIconBase) { c.save(); c.font = '13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.mark, 15, -17); c.restore(); }
     }
     function weaponOnHit(proj, m, dmg) {
@@ -5617,7 +5618,7 @@
     function getEffectiveAtk(noWeapon) {
         let base = player.atk + (playerHome.decors.statue ? 12 : 0) + Math.floor(player.level * 3.5);
         if (player.superBuffTimer > 0) base = Math.floor(base * BAL.items.superMul);
-        if (player.ascended) base = Math.floor(base * ASC.mul);               // 👑 신분 상승: 공격력 1.2배
+        if (player.ascended) base = Math.floor(base * ASC.mul);               // 👑 신분 상승: 공격력 1.1배
         if (!noWeapon) { base = Math.floor(base * weaponAtkMul()); if (player.roarTimer > 0) base = Math.floor(base * (player.roarMul || 1)); }   // 장착한 무기의 공격력 보너스
         return Math.max(8, Math.floor(base * 0.42));
     }
@@ -5636,7 +5637,7 @@
             return;
         }
         player.mp = Math.max(0, player.mp - manaCost);
-        player.shootCooldown = Math.max(6, Math.round(mageShotFrames(lv) / ascMul()));   // 👑 신분 상승: 공격 속도 1.2배
+        player.shootCooldown = Math.max(6, Math.round(mageShotFrames(lv) / ascMul()));   // 👑 신분 상승: 공격 속도 1.1배
         if (player.atkSlowTimer > 0) player.shootCooldown = Math.round(player.shootCooldown * 1.25);
         if (player.roarTimer > 0) player.shootCooldown = Math.round(player.shootCooldown / (player.roarMul || 1));
         player.attackAnim = 1.0;
@@ -6812,7 +6813,7 @@
         } else if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy); dx /= len; dy /= len;
             player.moveAngle = Math.atan2(dy, dx);
-            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1) * (player.cls === 'archer' && player.rapidTimer > 0 ? BAL.classes.archer.s2.speed : 1) * ascMul();   // 👑 이동속도 1.2배
+            const buffMult = (player.superBuffTimer > 0 ? 1.2 : 1) * (player.speedBootsTimer > 0 ? BAL.items.bootsMul : 1) * (player.stealthTimer > 0 ? BAL.classes.rogue.s2.speed : 1) * (player.cls === 'archer' && player.rapidTimer > 0 ? BAL.classes.archer.s2.speed : 1) * ascMul();   // 👑 이동속도 1.1배
             const spd = player.speed * buffMult * (player.mslowTimer > 0 ? 0.6 : 1) * (inDinoTar(player.x, player.y) ? 0.6 : 1);   // 타르: 60%   // 번개 해파리 감전: 1초간 느려짐
             let nextX = player.x + dx * spd, nextY = player.y + dy * spd;
             const onBridge = Math.abs(nextY - BRIDGE_Y) < 65 || Math.abs(nextY - NORTH_BRIDGE_Y) < 55;
@@ -10694,7 +10695,7 @@
         let f = base;
         if (player.atkSlowTimer > 0) f *= 1.25;
         if (player.roarTimer > 0) f /= (player.roarMul || 1);
-        f /= ascMul();                                                     // 👑 신분 상승: 공격 속도 1.2배
+        f /= ascMul();                                                     // 👑 신분 상승: 공격 속도 1.1배
         return Math.max(6, Math.round(f));
     }
     function nearestMonster(range, ox, oy, filter) {
@@ -12176,7 +12177,8 @@
     // =====================================================================
     // 👑 신분 상승: Lv30 이상, 몬스터를 잡으면 가끔 커다란 수정 구슬 (일반 1% · 보스 10%)
     // =====================================================================
-    const ASC = { minLv: 30, chance: 0.01, bossChance: 0.10, mul: 1.2, orbLife: 60000 };
+    const ASC = { minLv: 30, chance: 0.01, bossChance: 0.10, mul: 1.1, orbLife: 60000 };
+    const ASC_ROBE = '#b8860b';                                            // 신분 상승 옷 색 (금색 · 빛 효과 없음)
     let ascOrb = null;
     let drawAscendedNow = false;                                          // 지금 그리는 캐릭터가 신분 상승했는지 (무기 금색으로)
     function ascMul() { return player.ascended ? ASC.mul : 1; }
@@ -12201,7 +12203,7 @@
         for (let k = 0; k < 70; k++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6; particles.push({ x: player.x, y: player.y - 15, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, size: 4 + Math.random() * 6, color: k % 3 ? '#fde047' : '#fff7ed', life: 40 }); }
         screenShake = 14; critFlash();
         addFloatingText(player.x, player.y - 95, '👑 신분 상승! 👑', '#fde047');
-        addFloatingText(player.x, player.y - 72, '이동속도 · 공격 속도 · 공격력 1.2배', '#fef3c7');
+        addFloatingText(player.x, player.y - 72, '이동속도 · 공격 속도 · 공격력 1.1배', '#fef3c7');
         playSound('levelup');
         setTimeout(() => addFloatingText(player.x, player.y - 60, '💾 잊지 말고 저장해 두세요!', '#93c5fd'), 1500);
     }
@@ -12308,7 +12310,7 @@
     }
     // ---- 직업별 캐릭터 그림 (몸통) ----
     function drawHeroBody(p, cls, bob, legSwing) {
-        const robe = p.robeColor || (CLASS_CFG[cls] || {}).robe || '#334155';
+        const robe = p.ascended ? ASC_ROBE : (p.robeColor || (CLASS_CFG[cls] || {}).robe || '#334155');   // 👑 신분 상승: 금색 옷
         const PI2 = Math.PI * 2;
         if (cls === 'knight') {
             const tt = performance.now();
@@ -12495,7 +12497,7 @@
         const total = b.dps + petDpsTotal() + (c === 'summoner' ? summonDpsTotal() : 0);
         h += row('모두 합친 1초당 피해', fmtN(total), '#f472b6');
         h += `<div style="font-size:13px;font-weight:900;color:#fbbf24;margin:10px 0 2px">🛡️ 버티기</div>`;
-        if (player.ascended) h += row('👑 신분 상승', '이동속도 · 공격 속도 · 공격력 1.2배', '#fbbf24');
+        if (player.ascended) h += row('👑 신분 상승', '이동속도 · 공격 속도 · 공격력 1.1배', '#fbbf24');
         h += row('체력 / 마나', `${Math.round(player.hp)} / ${player.maxHp} · ${Math.round(player.mp)} / ${player.maxMp}`, '#e2e8f0');
         if (c === 'knight') h += row('받는 피해 감소', `${player.horseBuffT > 0 ? Math.round((1 - (1 - BAL.classes.knight.dr) * (1 - BAL.classes.knight.s1.def)) * 100) + '% (포효 중)' : Math.round(BAL.classes.knight.dr * 100) + '% (포효 중 40%)'} · 때리면 ${Math.round(BAL.classes.knight.lifesteal * 100)}% 회복`, '#93c5fd');
         if (c === 'rogue') h += row('회피', `${Math.round(BAL.classes.rogue.evade * 100)}% · 은신 중에는 공격받지 않음`, '#93c5fd');
