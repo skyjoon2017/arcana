@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L1.0">
+    <meta name="game-version" content="L1.2">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1180,7 +1180,7 @@
                             <i class="fa-solid fa-shield-halved"></i>
                         </div>
                         <div>
-                            <div class="font-bold text-xs sm:text-sm text-indigo-300">성스러운 무적 방패 🛡️ (8번 키 · 최대 3개) <span id="shop-shield-count" class="text-[10px] text-amber-300 font-normal">(보유: 0/3개)</span></div>
+                            <div class="font-bold text-xs sm:text-sm text-indigo-300">성스러운 무적 방패 🛡️ (8번 키 · 최대 5개) <span id="shop-shield-count" class="text-[10px] text-amber-300 font-normal">(보유: 0/3개)</span></div>
                             <div class="text-[11px] text-indigo-100/80">5초 동안 모든 적과 보스의 공격을 완전 방어! (재사용 대기시간 40초)</div>
                         </div>
                     </div>
@@ -7400,6 +7400,7 @@
                     damageMonster(m, j, dmgOut, wFrz, proj.summonId ? 'summon:' + proj.summonId : undefined);
                     if (proj.summonWeb && monsters.indexOf(m) >= 0) summonWebHit(m);          // 거미 소환수: 보스도 묶임 (보스 1초)
                     if (proj.summonSlow && monsters.indexOf(m) >= 0) summonSlowHit(m);        // 해파리 · 오징어: 느려짐
+                    if (proj.summonStun && monsters.indexOf(m) >= 0) summonStunHit(m);        // 골렘왕 바위: 기절
                     if (proj.curse) m.cursedUntil = Date.now() + BAL.classes.summoner.curseMs;
                     if (proj.isPlayerShot && player.vampTimer > 0) playerVampHeal(dmgOut, 0);
                     if (proj.wBurn || proj.wChain) weaponOnHit(proj, m, dmgOut);
@@ -7481,13 +7482,18 @@
                 lootDrops.splice(i, 1);
                 continue;
             }
-            const dist = Math.hypot(player.x - item.x, player.y - item.y);
+            let dist = Math.hypot(player.x - item.x, player.y - item.y), gx = player.x, gy = player.y;
+            for (const sm of summons) {                                   // 내 소환수가 근처에 가도 주움 (내가 주운 것과 똑같이)
+                if (!(sm._hp > 0) || !(sm.life > 0)) continue;
+                const ds = Math.hypot(sm.x - item.x, sm.y - item.y) - Math.max(0, (sm.radius || 20) - 20);   // 큰 보스는 몸 크기만큼 더 멀리서
+                if (ds < dist) { dist = ds; gx = sm.x; gy = sm.y; }
+            }
             if (item.isLifeHeart && player.lives >= player.maxLives) {
                 continue;
             }
             if (dist < 58) {
-                item.x += (player.x - item.x) * 0.22;
-                item.y += (player.y - item.y) * 0.22;
+                item.x += (gx - item.x) * 0.22;
+                item.y += (gy - item.y) * 0.22;
             }
             if (dist < 26) {
                 lootDrops.splice(i, 1);
@@ -8367,7 +8373,8 @@
                 }
             }
             if (f === -10) { webSnare(m); continue; }                          // 손님 소환수의 거미줄
-            if (f === -11) { m.slowUntil = Date.now() + 3000; continue; }      // 손님 소환수의 감전 · 먹물
+            if (f === -11) { m.slowUntil = Date.now() + 3000; continue; }
+            if (f === -12) { stunSnare(m); continue; }                          // 손님 골렘왕 바위: 기절      // 손님 소환수의 감전 · 먹물
             damageMonster(m, monsters.indexOf(m), d, f === -7 ? -7 : 0, pkt.u);
         }
     }
@@ -11191,7 +11198,7 @@
         return (soulInfoCache[type] = { grade: grade, name: name, level: lvl });
     }
     function soulSlotCount() { return Math.min(8, 3 + Math.floor(player.level / 10)); }
-    function summonCap() { return 3; }                                  // 동시 소환은 3마리까지 (영혼 칸 수와는 별개)
+    function summonCap() { return 4; }                                  // 동시 소환은 4마리까지 (영혼 칸 수와는 별개)
     function soulActive(type) { return summons.some(s => s.type === type && s._hp > 0 && s.life > 0); }   // 지금 나와 있는 영혼
     function soulWaitText(type) { if (soulActive(type)) return '소환 중'; const r = soulReadyIn(type); return r > 0 ? Math.ceil(r) + '초' : ''; }
     function soulReadyIn(type) { return Math.max(0, ((player.soulCd && player.soulCd[type]) || 0) - Date.now()) / 1000; }
@@ -11224,9 +11231,9 @@
         Object.assign(d, { dormant: false, emergeTimer: 0, enraged: false, latched: false, jumpHeight: 0, jumpTimer: 0, chargeTimer: 0, chargeWindup: 0, hitFlash: 0, frozenTimer: 0, walkFrame: Math.random() * 10 });
         const gm = S.gradeMul[info.grade];
         const zone = 1 + Math.min(S.maxZoneBonus, (info.level || 1) / 150 * S.maxZoneBonus);
-        const per = S.summonBudget * (1 + 0.1 * (summonCap() - 3)) / summonCap();
+        const per = S.summonBudget / 3;                                  // 한 마리 힘은 그대로 (4마리까지)
         const dps = classRefDPS() * per * gm * zone * weaponAtkMul();
-        const hpMax = Math.round(player.maxHp * S.summonHp * gm * (equippedWeaponId() === 'bone_flute' ? 1.25 : 1));   // 뼈 피리: 체력 +25%
+        let hpMax = Math.round(player.maxHp * S.summonHp * gm * (equippedWeaponId() === 'bone_flute' ? 1.25 : 1));   // 뼈 피리: 체력 +25%
         const life = (S.duration + (equippedWeaponId() === 'soul_lantern' ? S.lanternBonus : 0)) * 60;
         const a = Math.random() * Math.PI * 2;
         const sm = {
@@ -11238,6 +11245,7 @@
             get hp() { return 1e9; },
             set hp(v) { const dmg = Math.round(1e9 - v); if (dmg > 0) { this._hp -= dmg; this.hitFlash = 6; } }
         };
+        if (info.grade === 'boss' && BOSS_SUMMON[type]) bossSummonSetup(sm, d, info, hpMax, equippedWeaponId() === 'bone_flute' ? 1.25 : 1);   // 👑 보스는 원래 힘으로
         summons.push(sm);
         player.soulCd[type] = 0;                                          // 대기 시간은 사라진 뒤부터
         for (let k = 0; k < 14; k++) particles.push({ x: sm.x + (Math.random() - 0.5) * 40, y: sm.y - 10 + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 3, size: 6, color: k % 2 ? '#a855f7' : '#4ade80', life: 24 });
@@ -11310,6 +11318,244 @@
         if (equippedWeaponId() === 'blood_scythe' && player.hp > 0) player.hp = Math.min(player.maxHp, player.hp + dmg * 0.03);
         return dmg;
     }
+    // =====================================================================
+    // 👑 보스 소환수: 원래 크기 · 공격력 80% · 체력 50% · 기본 공격 + 광범위 공격
+    //    (졸개 소환 · 분노 · 순간이동은 없음 · 보스보다 내 레벨이 높으면 내 레벨에 맞춰 같이 세짐)
+    // =====================================================================
+    const BOSS_SUMMON = {
+        boss_orc:        { fan: { n: 3, iv: 90 },  area: [{ k: 'slam', cd: 180, r: 170, mul: 1.0, c: '#fbbf24', txt: '💥 대족장 내려치기!' }] },
+        boss_archmage:   { fan: { n: 5, iv: 82 },  area: [{ k: 'nova', cd: 200, n: 12, mul: 0.85, c: '#c084fc' }] },
+        boss_dragon:     { fan: { n: 5, iv: 78 },  area: [{ k: 'blast', cd: 170, r: 140, mul: 1.2, txt: '🔥 화염 폭발!' }] },
+        boss_celestial:  { fan: { n: 7, iv: 45 }, burst: true, area: [{ k: 'bolt', cd: 105, n: 3, r: 80, mul: 0.7, c: '#fde047' }] },
+        boss_apocalypse: { fan: { n: 9, iv: 38 }, burst: true, area: [{ k: 'bolt', cd: 85, n: 3, r: 80, mul: 0.7, c: '#f43f5e' }] },
+        boss_katydid_1:  { jump: { cd: 90, dur: 36, mul: 1.18, r: 150 }, area: [{ k: 'wing', cd: 96, n: 7, mul: 0.78 }] },
+        boss_katydid_2:  { jump: { cd: 75, dur: 32, mul: 1.18, r: 150 }, area: [{ k: 'wing', cd: 82, n: 9, mul: 0.78 }] },
+        boss_swamp_croc: { melee: { cd: 45, mul: 1.3, anim: 'biteAnim' }, area: [{ k: 'slam', cd: 260, r: 330, mul: 0.95, c: '#84cc16', txt: '🐊 꼬리 휘두르기!' }, { k: 'spike', cd: 95, n: 32, mul: 0.6, spd: 7.4, c: '#e7e5c4' }] },
+        boss_golem_king: { melee: { cd: 36, mul: 1.3, anim: 'punchAnim' }, area: [{ k: 'rock', cd: 90, mul: 0.8 }, { k: 'rain', cd: 300, n: 6, r: 60, mul: 0.6, txt: '🪨 낙석 비!' }, { k: 'slam', cd: 300, r: 260, mul: 1.0, c: '#a8a29e', txt: '🗿 땅 내려치기!' }] },
+        boss_kraken:     { melee: { cd: 38, mul: 1.3, anim: 'slamAnim' }, area: [{ k: 'tent', cd: 100, n: 4, r: 75, mul: 0.8 }, { k: 'ink', cd: 78, n: 5, mul: 0.6 }] },
+        boss_trex:       { melee: { cd: 24, mul: 1.3, anim: 'biteAnim' }, fire: { cd: 30, mul: 0.5 }, area: [{ k: 'stomp', cd: 300, r: 130, mul: 1.8, txt: '🦖 점프 밟기!' }, { k: 'bolt', cd: 200, n: 3, r: 80, mul: 0.65, c: '#fde047' }] },
+        boss_trex_m:     { melee: { cd: 24, mul: 1.3, anim: 'biteAnim' }, fire: { cd: 30, mul: 0.5 }, area: [{ k: 'stomp', cd: 300, r: 130, mul: 1.8, txt: '🦖 점프 밟기!' }, { k: 'bolt', cd: 200, n: 3, r: 80, mul: 0.65, c: '#fde047' }] }
+    };
+    const BOSS_SUMMON_ATK = 0.8, BOSS_SUMMON_HP = 0.5, BOSS_SUMMON_FLOOR = 1.0;   // 최소: 몹 한 마리에게 마법사 본인만큼
+    const BOSS_SUMMON_POW = { boss_orc: 1.33, boss_archmage: 1.48, boss_dragon: 2.35, boss_celestial: 15.6, boss_apocalypse: 20.2, boss_katydid_1: 1.86, boss_katydid_2: 3.2, boss_swamp_croc: 3.06, boss_golem_king: 2.6, boss_kraken: 4.36, boss_trex: 4.5, boss_trex_m: 4.9 };   // 공격력 1당 몹 한 마리에게 1초에 들어가는 피해 (측정값)
+    function bossSummonTop(d) { return Math.round((d.radius || 40) * 1.15 + (d.jumpHeight || 0) + 24); }   // 머리 위 체력 막대 높이
+    function summonLevelMul(bossLv) {                                     // 내 레벨이 보스보다 높으면 그만큼 (체력에 씀)
+        const o = player.level; let a = 1, b = 1;
+        try { a = classRefDPS(); player.level = Math.max(1, bossLv || 1); b = classRefDPS(); } catch (e) {} finally { player.level = o; }
+        return Math.max(1, a / Math.max(1, b));
+    }
+    function bossSummonSetup(sm, d, info, hpOld, flute) {
+        if (sm.type === 'boss_kraken' || sm.type.startsWith('boss_trex')) { d.radius = 150; d.level = info.level; d.emergeTimer = 0; }
+        d.enraged = false; d.isPack = false; d.name = info.name;
+        const aRaw = (d.atk || 30) * BOSS_SUMMON_ATK;                        // 원래 보스 공격력의 80%
+        const aMin = BOSS_SUMMON_FLOOR * classRefDPS() / (BOSS_SUMMON_POW[sm.type] || 2);   // 약한 보스는 내 레벨에 맞춰 올림
+        const lv = Math.max(1, aMin / Math.max(1, aRaw));
+        sm.boss = true; sm.ranged = false; sm.charger = false; sm.latch = false; sm.web = false;
+        sm.bossA = aRaw * lv * weaponAtkMul();
+        sm.maxHp = sm._hp = Math.max(hpOld, Math.round((d.maxHp || d.hp || 1000) * BOSS_SUMMON_HP * summonLevelMul(info.level) * flute));   // 체력 50% (내 레벨이 높으면 레벨만큼 올림)
+        sm.radius = Math.round(Math.min(150, d.radius || 40) * 0.6);
+        sm.lvMul = lv; sm.cd = {};
+    }
+    // ---- 보스 소환수 효과 (친구 화면에도 똑같이 보이게 기록) ----
+    const allyFx = [];
+    function bossFxPlay(k, x, y, r, c) {
+        if (k === 'r') window.__rings.push({ x: x, y: y, r: r, c: c || '#fb923c', life: 24 });
+        else if (k === 'b') createLightningBolt(x, y, c || '#fde047');
+        else if (k === 'x') blastRings.push({ x: x, y: y - 6, r: r, t: 0 });
+        else if (k === 't' || k === 'f') allyFx.push({ k: k, x: x, y: y, r: r, c: c, t: 0, d: k === 't' ? 34 : 50 });
+    }
+    function bossFx(sm, k, x, y, r, c, dmg) {
+        sm.fxSeq = (sm.fxSeq || 0) + 1;
+        (sm.fxq || (sm.fxq = [])).push([sm.fxSeq, k, Math.round(x), Math.round(y), Math.round(r || 0), String(c || '').replace('#', '')].join('~'));
+        if (sm.fxq.length > 6) sm.fxq.shift();
+        if ((k === 't' || k === 'f') && dmg) allyFx.push({ k: k, x: x, y: y, r: r, c: c, t: 0, d: k === 't' ? 34 : 50, own: true, sid: sm.id, dmg: dmg });
+        else bossFxPlay(k, x, y, r, c);
+    }
+    function summonAreaHit(sid, x, y, r, dmg) {                           // 범위 안 몹 모두
+        const who = summons.find(s => s.id === sid) || { id: sid };
+        let n = 0;
+        for (const o of monsters.slice()) {
+            if (o.hp <= 0 || o.isDummy || o.dormant || o.emergeTimer > 0) continue;
+            if (Math.hypot(o.x - x, o.y - y) > r + o.radius) continue;
+            summonDealDamage(who, o, dmg); n++;
+        }
+        return n;
+    }
+    function allyFxTick() {
+        for (let i = allyFx.length - 1; i >= 0; i--) {
+            const f = allyFx[i]; f.t++;
+            if (f.t === f.d) {
+                if (f.own) summonAreaHit(f.sid, f.x, f.y, f.r, f.dmg);
+                window.__rings.push({ x: f.x, y: f.y, r: f.r, c: f.k === 't' ? '#a78bfa' : '#a8a29e', life: 18 });
+                for (let k = 0; k < 8; k++) particles.push({ x: f.x + (Math.random() - 0.5) * f.r, y: f.y, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 3, size: 6, color: f.k === 't' ? '#7c3aed' : '#78716c', life: 18 });
+            }
+            if (f.t >= f.d + 16) allyFx.splice(i, 1);
+        }
+    }
+    function drawAllyFx() {
+        for (const f of allyFx) {
+            ctx.save();
+            if (f.t < f.d) {                                              // 떨어질 자리 표시 (보라 = 내 편)
+                const p = f.t / f.d;
+                ctx.strokeStyle = 'rgba(192,132,252,0.8)'; ctx.fillStyle = 'rgba(168,85,247,0.15)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.5 + 0.5 * p), f.r * 0.45 * (0.5 + 0.5 * p), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                if (f.k === 'f') {                                        // 하늘에서 떨어지는 바위
+                    const yy = f.y - (1 - p) * 520;
+                    ctx.fillStyle = '#78716c'; ctx.strokeStyle = '#44403c'; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(f.x, yy - 20, f.r * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                }
+            } else if (f.k === 't') {                                     // 바닥에서 솟는 촉수
+                const q = 1 - (f.t - f.d) / 16, h = 110 * Math.sin(Math.min(1, q * 1.6) * Math.PI / 2);
+                ctx.strokeStyle = '#6d28d9'; ctx.lineCap = 'round';
+                for (let s = -1; s <= 1; s++) {
+                    ctx.lineWidth = s ? 9 : 14;
+                    ctx.beginPath(); ctx.moveTo(f.x + s * 22, f.y);
+                    ctx.quadraticCurveTo(f.x + s * 40, f.y - h * 0.6, f.x + s * 12, f.y - h * (s ? 0.75 : 1)); ctx.stroke();
+                }
+            }
+            ctx.restore();
+        }
+    }
+    // ---- 거신 골렘왕 바위: 맞은 몹 3초 기절 (보스 1초 · 풀린 뒤 3초는 다시 안 걸림) ----
+    function stunSnare(m) {
+        const now = Date.now();
+        if (!m || m.isDummy || now < (m.stunImmuneUntil || 0)) return false;
+        const sec = isBossMon(m) ? 1 : 3;
+        m.stunImmuneUntil = now + (sec + 3) * 1000;
+        m.stunT = Math.max(m.stunT || 0, sec);
+        return true;
+    }
+    function summonStunHit(m) {
+        const now = Date.now();
+        if (!m || m.isDummy || now < (m.stunImmuneUntil || 0)) return;
+        if (mpRole === 'client') {
+            const sec = isBossMon(m) ? 1 : 3;
+            m.stunImmuneUntil = now + (sec + 3) * 1000;
+            if (m.nid && window.MPNet) window.MPNet.queueHit(m.nid, 1, -12);
+        } else if (!stunSnare(m)) return;
+        addFloatingText(m.x, m.y - m.radius - 30, isBossMon(m) ? '💫 기절! (보스 1초)' : '💫 기절! (3초)', '#fde047');
+    }
+    function bossSummonTick(sm, d, slotA, RX, RY, goTo, findTarget, pd, LEASH) {
+        const C = BOSS_SUMMON[sm.type] || BOSS_SUMMON.boss_orc, A = sm.bossA;
+        for (const k of ['slamAnim', 'punchAnim', 'throwAnim', 'biteAnim', 'wingFlapAnim', 'tailAnim', 'spikeAnim']) if (d[k] > 0) d[k]--;
+        sm.cd = sm.cd || {};
+        const sn = Math.sin(slotA), fxp = player.x + Math.cos(slotA) * (RX + sm.radius), fyp = player.y + 6 + sn * (RY + sm.radius * (sn > 0.3 ? 2.3 : 0.6));   // 큰 보스가 나를 가리지 않게 (아래쪽은 더 멀리)
+        // 점프 중 (여치): 날아가서 착지하면 주변 깨물기
+        if (sm.jumpT > 0) {
+            sm.jumpT--;
+            const p = 1 - sm.jumpT / sm.jumpD;
+            sm.x = sm.jx0 + (sm.jx1 - sm.jx0) * p; sm.y = sm.jy0 + (sm.jy1 - sm.jy0) * p;
+            d.jumpHeight = Math.sin(p * Math.PI) * 135; d.walkFrame += 0.45;
+            if (sm.jumpT === 0) {
+                d.jumpHeight = 0;
+                summonAreaHit(sm.id, sm.x, sm.y, C.jump.r, A * C.jump.mul);
+                bossFx(sm, 'r', sm.x, sm.y + 10, C.jump.r, '#a3e635');
+                playSound('hit');
+            }
+            return;
+        }
+        const tgt = findTarget(sm, 430);
+        if (tgt) sm.face = tgt.x < sm.x ? -1 : 1;
+        const reach = tgt ? sm.radius + tgt.radius + 34 : 0, td = tgt ? Math.hypot(tgt.x - sm.x, tgt.y - sm.y) : 1e9;
+        if (C.melee && tgt && pd < LEASH + 80) { if (td > reach) goTo(tgt.x, tgt.y, 1.15); }
+        else goTo(fxp, fyp);
+        const ready = (key, base) => {
+            if (sm.cd[key] == null) sm.cd[key] = Math.round(base * (0.25 + Math.random() * 0.5));
+            if (sm.cd[key] > 0) sm.cd[key]--;
+            return sm.cd[key] <= 0 && !!tgt;
+        };
+        const shoot = (ang, spd, r, dmg, color, extra) => projectiles.push(Object.assign({ x: sm.x, y: sm.y - 14, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, radius: r, damage: Math.max(1, Math.round(dmg)), color: color, life: 95, summonId: sm.id, passBabies: !!(tgt && isBossMon(tgt)) }, extra || {}));
+        const fan = (n, spread, spd, r, dmg, color, extra) => {
+            const a0 = Math.atan2(tgt.y - sm.y, tgt.x - sm.x), offs = [];
+            for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * spread; offs.push(o); shoot(a0 + o, spd, r, dmg, color, extra); }
+            mpRecordShot(sm.x, sm.y - 14, a0, offs, spd, '', color, r, 95, 0);
+        };
+        const ring = (n, spd, r, dmg, color) => {
+            const a0 = Math.random() * Math.PI * 2, offs = [];
+            for (let k = 0; k < n; k++) { const o = k * Math.PI * 2 / n; offs.push(o); shoot(a0 + o, spd, r, dmg, color); }
+            mpRecordShot(sm.x, sm.y - 14, a0, offs, spd, '', color, r, 95, 0);
+        };
+        const spd0 = Math.min(11, d.rangedSpeed || 8), col0 = d.rangedColor || '#c084fc';
+        // 기본 공격
+        if (C.fan && ready('fan', C.fan.iv)) {
+            sm.cd.fan = C.fan.iv;
+            fan(C.fan.n, 0.21, spd0, d.isSupremeBoss ? 11 : 8.5, A * 0.85, col0);
+            if (C.burst) { sm.burst = 4; sm.burstD = 7; }
+            playSound('shoot');
+        }
+        if (sm.burst > 0 && tgt && --sm.burstD <= 0) {                     // 여왕벌 · 킹호넷: 파란 3연발 독침
+            sm.burst--; sm.burstD = 7;
+            fan(3, 0.14, spd0 + 1.8, 9.5, A * 0.75, '#38bdf8');
+        }
+        if (C.fire && ready('fire', C.fire.cd)) {                         // 티라노: 큰 불덩이
+            sm.cd.fire = C.fire.cd;
+            fan(1, 0, 10, 18, A * C.fire.mul, '#f97316');
+        }
+        if (C.melee && tgt && td <= reach + 6 && ready('melee', C.melee.cd)) {
+            sm.cd.melee = C.melee.cd;
+            summonDealDamage(sm, tgt, A * C.melee.mul);
+            d[C.melee.anim] = C.melee.anim === 'slamAnim' ? 30 : 20;
+            for (let k = 0; k < 6; k++) particles.push({ x: tgt.x + (Math.random() - 0.5) * 20, y: tgt.y - 10, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3, size: 5, color: '#e9d5ff', life: 16 });
+            playSound('hit');
+        }
+        if (C.jump && ready('jump', C.jump.cd) && pd < LEASH + 120) {     // 여치: 몹에게 뛰어들기
+            sm.cd.jump = C.jump.cd;
+            sm.jumpD = sm.jumpT = C.jump.dur; sm.jx0 = sm.x; sm.jy0 = sm.y;
+            sm.jx1 = tgt.x + (Math.random() - 0.5) * 30; sm.jy1 = tgt.y + (Math.random() - 0.5) * 30;
+            playSound('nova');
+        }
+        // 광범위 공격
+        (C.area || []).forEach((a, i) => {
+            const key = 'a' + i;
+            if (!ready(key, a.cd)) return;
+            sm.cd[key] = a.cd;
+            if (a.k === 'slam') {                                         // 내 주변 모두
+                if (!monsters.some(o => o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - sm.x, o.y - sm.y) < a.r + o.radius)) { sm.cd[key] = 20; return; }
+                summonAreaHit(sm.id, sm.x, sm.y, a.r, A * a.mul);
+                bossFx(sm, 'r', sm.x, sm.y + 10, a.r, a.c);
+                d.slamAnim = 24; d.tailAnim = 24;
+                for (let k = 0; k < 12; k++) { const g = k * Math.PI / 6; particles.push({ x: sm.x + Math.cos(g) * a.r * 0.6, y: sm.y + Math.sin(g) * a.r * 0.35, vx: Math.cos(g) * 3, vy: Math.sin(g) * 2, size: 7, color: a.c || '#fbbf24', life: 20 }); }
+                playSound('thunder');
+            } else if (a.k === 'nova' || a.k === 'spike') {               // 사방으로 탄막
+                ring(a.n, a.spd || spd0, a.k === 'spike' ? 9 : 10, A * a.mul, a.c || col0);
+                d.spikeAnim = 20;
+                playSound('shoot');
+            } else if (a.k === 'blast' || a.k === 'stomp') {              // 몹 자리에 폭발
+                summonAreaHit(sm.id, tgt.x, tgt.y, a.r, A * a.mul);
+                bossFx(sm, 'x', tgt.x, tgt.y, a.r);
+                if (a.k === 'stomp') bossFx(sm, 'r', tgt.x, tgt.y + 10, a.r * 1.3, '#f97316');
+                d.slamAnim = 24;
+                playSound('thunder');
+            } else if (a.k === 'bolt') {                                  // 주변에 번개
+                const others = monsters.filter(o => o !== tgt && o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - tgt.x, o.y - tgt.y) < 300);
+                for (let l = 0; l < a.n; l++) {
+                    const o = l === 0 ? tgt : others.length ? others.splice(Math.floor(Math.random() * others.length), 1)[0] : null;
+                    const x = o ? o.x : tgt.x + (Math.random() - 0.5) * 220, y = o ? o.y : tgt.y + (Math.random() - 0.5) * 220;
+                    summonAreaHit(sm.id, x, y, a.r, A * a.mul);
+                    bossFx(sm, 'b', x, y, a.r, a.c);
+                }
+                playSound('thunder');
+            } else if (a.k === 'wing') {                                  // 여치 날개 털기 음파
+                d.wingFlapAnim = 28;
+                fan(a.n, 0.22, spd0, 11, A * a.mul, col0 || '#a3e635');
+                playSound('shoot');
+            } else if (a.k === 'rock') {                                  // 골렘왕 바위 던지기 (맞으면 기절)
+                d.throwAnim = 20;
+                fan(1, 0, 9, 22, A * a.mul, '#78716c', { summonStun: true });
+            } else if (a.k === 'rain' || a.k === 'tent') {                // 낙석 비 · 바닥에서 솟는 촉수
+                const pool = monsters.filter(o => o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - tgt.x, o.y - tgt.y) < 320);
+                for (let l = 0; l < a.n; l++) {
+                    const o = pool.length ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] : null;
+                    const x = o ? o.x : tgt.x + (Math.random() - 0.5) * 300, y = o ? o.y : tgt.y + (Math.random() - 0.5) * 220;
+                    bossFx(sm, a.k === 'rain' ? 'f' : 't', x, y, a.r, '', A * a.mul);
+                }
+                if (a.k === 'tent') d.slamAnim = 30; else d.slamAnim = 24;
+            } else if (a.k === 'ink') {                                   // 크라켄 먹물 대포 (맞으면 느려짐)
+                fan(a.n, 0.2, 9.5, 13, A * a.mul, '#312e81', { summonSlow: true });
+            }
+            if (a.txt && Math.random() < 0.5) addFloatingText(sm.x, sm.y - sm.radius - 60, a.txt, '#e9d5ff');
+        });
+    }
     function summonsTick() {
         // 기본은 나를 따라다님 (내 주변 약 130을 빙 둘러 섬) — 그러면서 원래 몬스터처럼 공격함
         //  · 원거리: 따라 걸으면서 사거리(320) 안 몹을 쏨
@@ -11318,6 +11564,7 @@
         //  · 흡혈모기형: 달라붙어 2초 빨아먹고 복귀
         //  · 내가 260 넘게 멀어지면 싸움을 멈추고 바로 따라옴
         const RING_X = 130, RING_Y = 95, ENGAGE = 180, LEASH = 260, now = Date.now();
+        allyFxTick();
         const findTarget = (sm, range, minD) => {
             let tgt = null, best = Infinity;
             for (const m of monsters) {
@@ -11366,6 +11613,7 @@
                 sm.face = Math.cos(a) < 0 ? -1 : 1;
                 return dd;
             };
+            if (sm.boss) { bossSummonTick(sm, d, slotA, RING_X, RING_Y, goTo, findTarget, pd, LEASH); continue; }   // 👑 보스 소환수
             if (sm.type === 'golem_magma' || sm.type === 'swamp_toad') {   // 고유 기술 (따라다니면서도 씀)
                 sm.skillT = (sm.skillT == null ? 60 : sm.skillT) - 1;
                 if (sm.skillT <= 0) {
@@ -11650,21 +11898,24 @@
             ctx.translate(sm.x, sm.y);
             const tt = performance.now();
             ctx.fillStyle = 'rgba(168,85,247,0.30)'; ctx.strokeStyle = 'rgba(216,180,254,0.85)'; ctx.lineWidth = 2;   // 발밑 보라 원
-            ctx.beginPath(); ctx.ellipse(0, 12, 28 + Math.sin(tt * 0.006) * 2, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            const sc = getMonsterScale(sm.d), cap = Math.min(1, 1.7 / sc);
+            const eR = sm.boss ? sm.radius * 1.5 : 28;
+            ctx.beginPath(); ctx.ellipse(0, 12, eR + Math.sin(tt * 0.006) * 2, sm.boss ? eR * 0.36 : 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            const sc = getMonsterScale(sm.d), cap = sm.boss ? 1 : Math.min(1, 1.7 / sc);
             ctx.save();
             ctx.scale(cap, cap);
             ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 16;                                          // 몸에 보라 빛 테두리
             try { renderMonsterAppearance(ctx, sm.d, sm.face || 1); } catch (e) {}
             ctx.restore();
             ctx.restore();
-            drawAllyRing(sm.x, sm.y - 64, 1, tt + sm.id * 400, player.ascended);
-            const w = 40, hpR = Math.max(0, sm._hp / sm.maxHp), lifeR = Math.max(0, sm.life / sm.maxLife);
-            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(sm.x - w / 2 - 1, sm.y - 52, w + 2, 8);
-            ctx.fillStyle = '#c084fc'; ctx.fillRect(sm.x - w / 2, sm.y - 51, w * hpR, 4);
-            ctx.fillStyle = '#94a3b8'; ctx.fillRect(sm.x - w / 2, sm.y - 47, w * lifeR, 2);
+            const top = sm.boss ? sm.y - bossSummonTop(sm.d) : sm.y - 52;
+            drawAllyRing(sm.x, top - 12, sm.boss ? 1.6 : 1, tt + sm.id * 400, player.ascended);
+            const w = sm.boss ? 90 : 40, hpR = Math.max(0, sm._hp / sm.maxHp), lifeR = Math.max(0, sm.life / sm.maxLife);
+            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(sm.x - w / 2 - 1, top, w + 2, 8);
+            ctx.fillStyle = '#c084fc'; ctx.fillRect(sm.x - w / 2, top + 1, w * hpR, 4);
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(sm.x - w / 2, top + 5, w * lifeR, 2);
         }
         drawRemoteSummons(view);
+        drawAllyFx();
         drawBlastRings();
         drawAscOrb();
         if (player.stealthTimer > 0) {                                    // 은신: 남은 시간 · 기습 게이지 · 목표
@@ -11698,7 +11949,7 @@
         return groundZones.map(z => [z.nid || (z.nid = ++netZoneSeq), z.kind, Math.round(z.x), Math.round(z.y), Math.round(z.r), Math.round(z.dur), Math.round(z.t0 || 0), z.follow ? 1 : 0].join(',')).join(';');
     }
     function netEncodeSummons() {
-        return summons.map(s => [s.id, s.type, Math.round(s.x), Math.round(s.y), Math.round(100 * s._hp / s.maxHp), Math.round(100 * s.life / s.maxLife), s.mode === 'windup' ? Math.round(s.dashA * 100) : '', s.face || 1, Math.round(s.radius || 20)].join(',')).join(';');
+        return summons.map(s => [s.id, s.type, Math.round(s.x), Math.round(s.y), Math.round(100 * s._hp / s.maxHp), Math.round(100 * s.life / s.maxLife), s.mode === 'windup' ? Math.round(s.dashA * 100) : '', s.face || 1, Math.round(s.radius || 20), s.boss ? Math.round(s.d.jumpHeight || 0) + 1 : '', s.boss ? (s.fxq || []).join('!') : ''].join(',')).join(';');
     }
     function netClassState() {
         return {
@@ -11751,6 +12002,20 @@
                     try { d = createMonsterData(a[1]); } catch (e) { try { d = createMonsterData('skeleton_soldier'); } catch (e2) {} }
                     if (!d) continue;
                     s = remoteSummons[key] = { owner: uid, id: Number(a[0]), type: a[1], d: d, x: Number(a[2]), y: Number(a[3]) };
+                    if (a[1] === 'boss_kraken' || a[1].startsWith('boss_trex')) { d.radius = 150; d.dormant = false; d.emergeTimer = 0; }
+                    d.dormant = false; d.emergeTimer = 0; d.enraged = false;
+                    s.fxSeen = 0; String(a[10] || '').split('!').forEach(e => { const n = Number(e.split('~')[0]) || 0; if (n > s.fxSeen) s.fxSeen = n; });   // 처음 본 효과는 다시 안 틀기
+                }
+                s.boss = a[9] !== undefined && a[9] !== '';
+                if (s.boss) {
+                    s.d.jumpHeight = Math.max(0, (Number(a[9]) || 1) - 1);
+                    for (const e of String(a[10] || '').split('!')) {        // 친구 보스 소환수 기술 효과 (그림만)
+                        if (!e) continue;
+                        const f = e.split('~'), n = Number(f[0]) || 0;
+                        if (n <= s.fxSeen) continue;
+                        s.fxSeen = n;
+                        bossFxPlay(f[1], Number(f[2]), Number(f[3]), Number(f[4]), f[5] ? '#' + f[5] : '');
+                    }
                 }
                 s.tx = Number(a[2]); s.ty = Number(a[3]); s.hpR = (Number(a[4]) || 0) / 100; s.lifeR = (Number(a[5]) || 0) / 100;
                 s.wind = a[6] === '' ? null : Number(a[6]) / 100; s.face = Number(a[7]) || 1; s.radius = Number(a[8]) || 20;
@@ -11814,17 +12079,19 @@
             ctx.save();
             ctx.translate(s.x, s.y);
             ctx.fillStyle = 'rgba(168,85,247,0.30)'; ctx.strokeStyle = 'rgba(216,180,254,0.85)'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.ellipse(0, 12, 28, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            const sc = getMonsterScale(s.d), cap = Math.min(1, 1.7 / sc);
+            const eR = s.boss ? s.radius * 1.5 : 28;
+            ctx.beginPath(); ctx.ellipse(0, 12, eR, s.boss ? eR * 0.36 : 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            const sc = getMonsterScale(s.d), cap = s.boss ? 1 : Math.min(1, 1.7 / sc);
             ctx.save(); ctx.scale(cap, cap); ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 16;
             try { renderMonsterAppearance(ctx, s.d, s.face || 1); } catch (e) {}
             ctx.restore();
             ctx.restore();
-            drawAllyRing(s.x, s.y - 64, 1, tt + s.id * 400, !!((window.remotePlayersMap || {})[s.owner] || {}).asc);
-            const w = 40;
-            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(s.x - w / 2 - 1, s.y - 52, w + 2, 8);
-            ctx.fillStyle = '#c084fc'; ctx.fillRect(s.x - w / 2, s.y - 51, w * Math.max(0, s.hpR), 4);
-            ctx.fillStyle = '#94a3b8'; ctx.fillRect(s.x - w / 2, s.y - 47, w * Math.max(0, s.lifeR), 2);
+            const top = s.boss ? s.y - bossSummonTop(s.d) : s.y - 52;
+            drawAllyRing(s.x, top - 12, s.boss ? 1.6 : 1, tt + s.id * 400, !!((window.remotePlayersMap || {})[s.owner] || {}).asc);
+            const w = s.boss ? 90 : 40;
+            ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(s.x - w / 2 - 1, top, w + 2, 8);
+            ctx.fillStyle = '#c084fc'; ctx.fillRect(s.x - w / 2, top + 1, w * Math.max(0, s.hpR), 4);
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(s.x - w / 2, top + 5, w * Math.max(0, s.lifeR), 2);
         }
     }
 
@@ -12194,7 +12461,7 @@
         if (c === 'archer') return [['🌧️ ① 화살비', `내 주변(${Math.round(BAL.thunder.radius * B.s1.radiusMul)}) 5초 동안 합계 ${fmtN(th)}`], ['💨 ② 속사', '5초간 공격 속도 2배']];
         if (c === 'rogue') return [['☠️ ① 독가스 살포', `나를 따라다님(520) · 5초 동안 합계 ${fmtN(th)}`],
             ['👤 ② 은신', `몹 앞 1초 서 있기 / 스페이스 → 기습 즉사 (강한 보스는 ${B.s2.critMul}배 = ${fmtN(basicAttackInfo().hit * B.s2.critMul)})`]];
-        return [['🌵 ① 가시의 땅', `내 주변(${Math.round(BAL.thunder.radius * B.s1.radiusMul)}) 5초 동안 합계 ${fmtN(th)}`], ['👾 ② 몬스터 소환', `소환수 한 마리 1초당 약 ${fmtN(classRefDPS() * B.summonBudget * (1 + 0.1 * (summonCap() - 3)) / summonCap() * weaponAtkMul())}`]];
+        return [['🌵 ① 가시의 땅', `내 주변(${Math.round(BAL.thunder.radius * B.s1.radiusMul)}) 5초 동안 합계 ${fmtN(th)}`], ['👾 ② 몬스터 소환', `소환수 한 마리 1초당 약 ${fmtN(classRefDPS() * B.summonBudget / 3 * weaponAtkMul())}`]];
     }
     function updateDpsHud() {
         const el = document.getElementById('ui-dps');
