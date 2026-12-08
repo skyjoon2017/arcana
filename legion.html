@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L1.8">
+    <meta name="game-version" content="L1.9">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -115,14 +115,18 @@
                 height: 3.6rem !important;
             }
         }
-        /* 💬 공통 채팅창 (최근 채팅 10초) */
-        #chat-log { position: fixed; left: 8px; top: 100px; z-index: 19; pointer-events: none; display: flex; flex-direction: column; gap: 3px; width: 340px; max-width: calc(100vw - 16px); }
-        #chat-log .cl { align-self: flex-start; max-width: 100%; background: rgba(2, 6, 23, 0.66); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 9px; padding: 3px 9px; font-size: 13px; font-weight: 700; color: #f1f5f9; line-height: 1.35; text-shadow: 0 1px 2px #000; transition: opacity 0.8s; word-break: break-all; }
-        #chat-log .cl b { font-weight: 900; margin-right: 5px; }
-        #chat-log.small .cl { font-size: 12px; padding: 2px 8px; }
-        #chat-log.big { gap: 6px; }
-        #chat-log.big .cl { font-size: 26px; padding: 6px 16px; border-radius: 14px; border-width: 2px; }   /* PC · 태블릿: 2배 크게 */
-        #chat-log.big .cl b { margin-right: 10px; }
+        /* 💬 공통 채팅창: 지워지지 않고 쌓임 · 스크롤 · 켜기/끄기 */
+        #chat-log { position: fixed; left: 8px; top: 100px; z-index: 19; width: 340px; max-width: calc(100vw - 16px); font-size: 13px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+        #chat-log-head { display: inline-flex; align-items: center; gap: 0.5em; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 0.6em 0.6em 0 0; padding: 0.15em 0.6em; color: #e2e8f0; font-weight: 800; cursor: pointer; user-select: none; }
+        #chat-log.off #chat-log-head { border-radius: 0.6em; }
+        #chat-log-head .tg { color: #93c5fd; font-weight: 700; }
+        #chat-log-list { width: fit-content; min-width: 14em; max-width: 100%; box-sizing: border-box; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 0 0.6em 0.6em 0.6em; padding: 0.3em 0.6em; overflow-y: auto; max-height: 7.8em; overscroll-behavior: contain; }
+        #chat-log.off #chat-log-list { display: none; }
+        #chat-log .cl { color: #f8fafc; font-weight: 600; line-height: 1.45; word-break: break-all; }
+        #chat-log .cl b { font-weight: 800; margin-right: 0.4em; }
+        #chat-log-list::-webkit-scrollbar { width: 6px; } #chat-log-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        #chat-log.small { font-size: 12px; }
+        #chat-log.big { font-size: 23px; }                                 /* PC · 태블릿: 처음 크기의 1.8배 */
     </style>
 
     <!-- =====================================================================
@@ -861,7 +865,7 @@
         <button onclick="closeChatInput()" class="text-slate-400 hover:text-white px-1.5"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
-    <div id="chat-log"></div>
+    <div id="chat-log"><div id="chat-log-head" onclick="chatLogToggle()">💬 채팅 <span class="tg" id="chat-log-tg">끄기 ▲</span></div><div id="chat-log-list"></div></div>
 
     <!-- Active Buff Banners -->
     <div class="fixed top-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none z-20">
@@ -10811,47 +10815,60 @@
     }
 
     let isChatOpen = false;
-    // ---- 💬 공통 채팅창: 누가 말하든 화면 한쪽에 이름과 함께 10초 동안 ----
-    const CHAT_LOG_SEC = 10, chatLog = [], chatSeen = {};
+    // ---- 💬 공통 채팅창: 지워지지 않고 한쪽에 쌓임 (스크롤로 지난 채팅 보기 · 머리를 누르면 끄기/켜기) ----
+    const CHAT_LOG_MAX = 200, chatLog = [], chatSeen = {};
     const CHAT_COLORS = ['#7dd3fc', '#86efac', '#f9a8d4', '#fdba74', '#c4b5fd', '#5eead4'];
+    let chatLogOff = false, chatUnread = 0;
+    try { chatLogOff = localStorage.getItem('legion_chatlog_off') === '1'; } catch (e) {}
     function chatLogPush(name, text, color) {
-        chatLog.push({ name: String(name || '').slice(0, 16), text: String(text || '').slice(0, 60), color: color || '#e2e8f0', t: Date.now() });
-        while (chatLog.length > 8) chatLog.shift();
-        chatLogRender();
+        const c = { name: String(name || '').slice(0, 16), text: String(text || '').slice(0, 60), color: color || '#e2e8f0' };
+        chatLog.push(c);
+        const list = document.getElementById('chat-log-list');
+        if (!list) return;
+        const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 30;   // 맨 아래를 보고 있을 때만 자동으로 내림
+        const d = document.createElement('div'); d.className = 'cl';
+        const b = document.createElement('b'); b.style.color = c.color; b.textContent = c.name;
+        d.appendChild(b); d.appendChild(document.createTextNode(c.text));
+        list.appendChild(d);
+        while (list.children.length > CHAT_LOG_MAX) list.removeChild(list.firstChild);
+        while (chatLog.length > CHAT_LOG_MAX) chatLog.shift();
+        if (nearBottom) list.scrollTop = list.scrollHeight;
+        if (chatLogOff) chatUnread++;
+        chatLogHead();
     }
+    function chatLogHead() {
+        const el = document.getElementById('chat-log'), tg = document.getElementById('chat-log-tg');
+        if (!el || !tg) return;
+        el.classList.toggle('off', chatLogOff);
+        tg.textContent = chatLogOff ? (chatUnread ? `켜기 ▼ (새 채팅 ${chatUnread})` : '켜기 ▼') : '끄기 ▲';
+    }
+    function chatLogToggle() {
+        chatLogOff = !chatLogOff; chatUnread = 0;
+        try { localStorage.setItem('legion_chatlog_off', chatLogOff ? '1' : '0'); } catch (e) {}
+        chatLogHead();
+        const list = document.getElementById('chat-log-list');
+        if (list && !chatLogOff) list.scrollTop = list.scrollHeight;
+    }
+    window.chatLogToggle = chatLogToggle;
     function chatLogLayout() {
-        const el = document.getElementById('chat-log'); if (!el) return 5;
+        const el = document.getElementById('chat-log'); if (!el) return;
         const hud = document.getElementById('top-hud');
         const portrait = innerHeight > innerWidth, phoneLand = !portrait && innerHeight < 520;
-        const big = Math.min(innerWidth, innerHeight) >= 600;               // PC · 태블릿 (핸드폰은 그대로)
+        const big = Math.min(innerWidth, innerHeight) >= 600;               // PC · 태블릿 (핸드폰은 작게)
         let top = 100;
         try { const r = hud.getBoundingClientRect(); top = Math.round(r.bottom + 6); } catch (e) {}
         el.style.top = top + 'px';
         el.style.left = '8px';
-        if (big) el.style.width = portrait ? 'calc(100vw - 16px)' : '680px';               // PC · 태블릿: 2배 크게
-        else if (portrait) el.style.width = 'calc(100vw - 16px)';                          // 핸드폰 세로: 맨 위 메뉴 아래, 화면 폭에 맞춰
-        else if (phoneLand) el.style.width = '300px';                                      // 핸드폰 가로: 왼쪽 위 정보창 아래 (조이스틱보다 위)
+        if (big) el.style.width = portrait ? 'calc(100vw - 16px)' : '612px';
+        else if (portrait) el.style.width = 'calc(100vw - 16px)';
+        else if (phoneLand) el.style.width = '300px';
         else el.style.width = '340px';
         el.classList.toggle('big', big);
-        el.classList.toggle('small', !big && (portrait || phoneLand));
-        return big ? (portrait ? 4 : 5) : (portrait || phoneLand ? 3 : 5);
+        el.classList.toggle('small', !big);
+        const list = document.getElementById('chat-log-list');
+        if (list) list.style.maxHeight = (big ? (portrait ? 4 : 5) : 3) * 1.45 + 0.6 + 'em';   // 보이는 줄 수 (넘치면 스크롤)
     }
-    function chatLogRender() {
-        const el = document.getElementById('chat-log'); if (!el) return;
-        const maxN = chatLogLayout(), now = Date.now();
-        const live = chatLog.filter(c => now - c.t < CHAT_LOG_SEC * 1000).slice(-maxN);
-        const key = live.map(c => c.t + ':' + (now - c.t > (CHAT_LOG_SEC - 1) * 1000 ? 'f' : '')).join('|');
-        if (el._key === key) return;
-        el._key = key;
-        el.textContent = '';
-        for (const c of live) {
-            const d = document.createElement('div'); d.className = 'cl';
-            const b = document.createElement('b'); b.style.color = c.color; b.textContent = c.name;
-            d.appendChild(b); d.appendChild(document.createTextNode(c.text));
-            if (now - c.t > (CHAT_LOG_SEC - 1) * 1000) d.style.opacity = '0';               // 마지막 1초 동안 흐려짐
-            el.appendChild(d);
-        }
-    }
+    function chatLogRender() { chatLogLayout(); chatLogHead(); }
     function chatLogTick() {                                              // 친구 채팅도 여기에 띄움
         const map = window.remotePlayersMap || {};
         let k = 0;
@@ -10862,10 +10879,11 @@
             if (txt && txt !== chatSeen[uid]) chatLogPush(rp.name || '동료', txt, CHAT_COLORS[Math.abs([...uid].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % CHAT_COLORS.length]);
             chatSeen[uid] = txt;
         }
-        chatLogRender();
     }
     setInterval(chatLogTick, 300);
-    window.addEventListener('resize', () => { const el = document.getElementById('chat-log'); if (el) el._key = ''; chatLogRender(); });
+    window.addEventListener('resize', chatLogRender);
+    setTimeout(chatLogRender, 300);
+    setInterval(chatLogLayout, 2000);                                     // 위쪽 정보창 높이가 바뀌어도 바로 아래에 붙게
     window.openChatInput = function() {
         const bar = document.getElementById('chat-input-bar');
         const input = document.getElementById('chat-text-input');
