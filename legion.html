@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L1.4">
+    <meta name="game-version" content="L1.7">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -115,6 +115,11 @@
                 height: 3.6rem !important;
             }
         }
+        /* 💬 공통 채팅창 (최근 채팅 10초) */
+        #chat-log { position: fixed; left: 8px; top: 100px; z-index: 19; pointer-events: none; display: flex; flex-direction: column; gap: 3px; width: 340px; max-width: calc(100vw - 16px); }
+        #chat-log .cl { align-self: flex-start; max-width: 100%; background: rgba(2, 6, 23, 0.66); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 9px; padding: 3px 9px; font-size: 13px; font-weight: 700; color: #f1f5f9; line-height: 1.35; text-shadow: 0 1px 2px #000; transition: opacity 0.8s; word-break: break-all; }
+        #chat-log .cl b { font-weight: 900; margin-right: 5px; }
+        #chat-log.small .cl { font-size: 12px; padding: 2px 8px; }
     </style>
 
     <!-- =====================================================================
@@ -852,6 +857,8 @@
         <button onclick="submitChatMessage()" class="game-btn px-3 py-1 rounded text-xs font-black text-white">전송</button>
         <button onclick="closeChatInput()" class="text-slate-400 hover:text-white px-1.5"><i class="fa-solid fa-xmark"></i></button>
     </div>
+
+    <div id="chat-log"></div>
 
     <!-- Active Buff Banners -->
     <div class="fixed top-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none z-20">
@@ -2520,8 +2527,25 @@
             d.hp = d.maxHp = Math.round(d.maxHp * BAL.boss.hp);
             d.atk = Math.round(d.atk * BAL.boss.atk);
             if (d.atkBase) d.atkBase = Math.round(d.atkBase * BAL.boss.atk);
+            const T = BOSS_TUNE[d.type];
+            if (T) { d.level = T.lv; d.hp = d.maxHp = T.hp; d.atk = T.atk; if (d.atkBase) d.atkBase = T.atk; }   // L1.5 보스 패치: 목표 레벨에 맞춤
         }
         return d;
+    }
+    // L1.5 보스 패치: 그 레벨에서 아이템을 잘 쓰면 혼자 한 마리 잡을 정도 (두 마리 몰려오면 도망)
+    const BOSS_TUNE = {
+        boss_swamp_croc: { lv: 40, hp: 230000, atk: 1500 },
+        boss_golem_king: { lv: 50, hp: 293000, atk: 2050 },
+        boss_kraken:     { lv: 65, hp: 403000, atk: 2800 },
+        boss_trex:       { lv: 80, hp: 525000, atk: 3500 },
+        boss_trex_m:     { lv: 80, hp: 578000, atk: 3700 }
+    };
+    const BABY_TUNE = { hp: 0.05, atk: 0.2, speed: 4.8, meleeCd: 30, max: 5, every: 1200 };   // 새끼: 어미 체력 5% · 공격력 20% · 내 캐릭터와 같은 속도 · 5마리까지 · 20초마다
+    function tuneBaby(b, mom) {
+        if (!b || !mom) return;
+        b.maxHp = b.hp = Math.max(1000, Math.round((mom.maxHp || 100000) * BABY_TUNE.hp));
+        b.atk = Math.max(10, Math.round((mom.atkBase || mom.atk || 1000) * BABY_TUNE.atk)); if (b.atkBase) b.atkBase = b.atk;
+        b.speed = BABY_TUNE.speed; b.meleeCd = BABY_TUNE.meleeCd; b.level = mom.level || b.level;
     }
     function createMonsterDataRaw(type) {
         let x, y;
@@ -3873,7 +3897,7 @@
         { id: 'blood_tome',       name: '흡혈 마도서',       grade: 'uncommon',  cls: 'mage',     bonus: 0.08, desc: '+8% · 준 피해의 1% 흡혈' },
         { id: 'fire_tome',        name: '화염 마도서',       grade: 'rare',      cls: 'mage',     bonus: 0.10, desc: '+10% · 맞은 적에게 불 (3번 추가 피해)' },
         { id: 'storm_staff',      name: '뇌운 지팡이',       grade: 'epic',      cls: 'mage',     bonus: 0.12, desc: '+12% · 4번째 공격마다 주변 3마리에 번개 (50%)' },
-        { id: 'archmage_staff',   name: '대마법사의 지팡이', grade: 'legendary', cls: 'mage',     bonus: 0.20, desc: '+20% · 부채꼴 +1발 · 흡혈 1.5% · 20번에 1번 크리티컬 (2배)' },
+        { id: 'archmage_staff',   name: '대마법사의 지팡이', grade: 'legendary', cls: 'mage',     bonus: 0.20, desc: '+20% · 부채꼴 +1발 · 흡혈 1.5% · 20번에 1번 크리티컬 (2.5배)' },
         // 🛡️ 기사
         { id: 'knight_longsword', name: '기사의 장검',       grade: 'common',    cls: 'knight',   bonus: 0.06, desc: '+6% · 흡혈 +1%' },
         { id: 'fire_axe',         name: '화염 도끼',         grade: 'uncommon',  cls: 'knight',   bonus: 0.08, desc: '+8% · 옆에 맞은 몹에게 불' },
@@ -3885,27 +3909,368 @@
         { id: 'crossbow',         name: '연발 석궁',         grade: 'uncommon',  cls: 'archer',   bonus: 0.08, desc: '+8% · 공격 속도 +10%' },
         { id: 'blast_arrow',      name: '폭발 화살',         grade: 'rare',      cls: 'archer',   bonus: 0.10, desc: '+10% · 4번째 화살마다 맞은 곳 폭발 (주변 40%)' },
         { id: 'thunder_blades',   name: '번개 활',           grade: 'epic',      cls: 'archer',   bonus: 0.12, desc: '+12% · 맞으면 주변 2마리에 번개 (40%)' },
-        { id: 'arcana_longbow',   name: '아르카나 장궁',     grade: 'legendary', cls: 'archer',   bonus: 0.20, desc: '+20% · 흡혈 +1.5% · 2마리 관통 · 15번에 1번 크리티컬 (3배)' },
+        { id: 'arcana_longbow',   name: '아르카나 장궁',     grade: 'legendary', cls: 'archer',   bonus: 0.20, desc: '+20% · 흡혈 +1.5% · 2마리 관통 · 20번에 1번 크리티컬 (2.5배)' },
         // 🗡️ 도적
         { id: 'dagger',           name: '쇠 단검',           grade: 'common',    cls: 'rogue',    bonus: 0.06, desc: '+6% · 회피 +5%' },
         { id: 'venom_dagger',     name: '독 단검',           grade: 'uncommon',  cls: 'rogue',    bonus: 0.08, desc: '+8% · 맞은 몹 3초 독 (피해의 30%)' },
         { id: 'boomerang',        name: '쇠 부메랑',         grade: 'rare',      cls: 'rogue',    bonus: 0.10, desc: '+10% · 3번째 찌르기마다 부메랑 투척 (뚫고 갔다 돌아옴)' },
         { id: 'lightning_claw',   name: '번개 손톱',         grade: 'epic',      cls: 'rogue',    bonus: 0.12, desc: '+12% · 4번째 공격마다 주변 3마리에 번개 (50%)' },
-        { id: 'shadow_blades',    name: '그림자 쌍검',       grade: 'legendary', cls: 'rogue',    bonus: 0.20, desc: '+20% · 연속 공격 최대 +40% · 흡혈 2% · 은신 쿨 −3초' },
+        { id: 'shadow_blades',    name: '그림자 쌍검',       grade: 'legendary', cls: 'rogue',    bonus: 0.20, desc: '+20% · 연속 공격 최대 +40% · 흡혈 2% · 은신 쿨 −3초 · 20번에 1번 크리티컬 (2.5배)' },
         // 🔮 소환사
         { id: 'skull_staff',      name: '영혼석 지팡이',     grade: 'common',    cls: 'summoner', bonus: 0.06, desc: '+6% (소환수에게도 적용)' },
         { id: 'bone_flute',       name: '뼈 피리',           grade: 'uncommon',  cls: 'summoner', bonus: 0.08, desc: '+8% · 소환수 체력 +25%' },
         { id: 'soul_lantern',     name: '영혼 등불',         grade: 'rare',      cls: 'summoner', bonus: 0.10, desc: '+10% · 소환 시간 +20초 (80초)' },
         { id: 'storm_orb',        name: '폭풍 수정구',       grade: 'epic',      cls: 'summoner', bonus: 0.12, desc: '+12% · 저주 구슬이 터지며 주변 폭발 (40%)' },
-        { id: 'blood_scythe',     name: '흡혈 낫',           grade: 'legendary', cls: 'summoner', bonus: 0.20, desc: '+20% · 소환수 피해 3% 흡혈 · 내 공격 흡혈 2% · 20번에 1번 크리티컬 (2배)' },
+        { id: 'blood_scythe',     name: '흡혈 낫',           grade: 'legendary', cls: 'summoner', bonus: 0.20, desc: '+20% · 소환수 피해 3% 흡혈 · 내 공격 흡혈 2% · 20번에 1번 크리티컬 (2.5배)' },
     ];
 
+    // =====================================================================
+    // L1.5 무기 25종: 모양 · 나가는 모양 모두 다르게 (빛 번짐 대신 반투명 겹치기 = 가벼움)
+    // =====================================================================
+    function glowLine(c, color, w, alpha, path) {                         // 빛나는 선: 넓고 옅은 선 + 가는 진한 선
+        c.save(); c.globalAlpha *= alpha; c.strokeStyle = color; c.lineWidth = w; path(); c.stroke(); c.restore();
+    }
+    function drawWeaponIconNew(c, id, t) {
+        if (id === 'blood_tome') {                                        // 흡혈 마도서: 검붉은 표지 + 핏방울 문양 + 흘러내리는 피
+            c.rotate(-0.25);
+            c.fillStyle = '#1c0410'; c.beginPath(); c.roundRect(-17, -21, 34, 42, 4); c.fill();
+            c.fillStyle = '#4c0519'; c.beginPath(); c.roundRect(-15, -21, 32, 40, 3); c.fill();
+            c.fillStyle = '#e5e7eb'; c.fillRect(13, -18, 3, 34);                // 책장
+            c.strokeStyle = '#94a3b8'; c.lineWidth = 2; c.strokeRect(-12, -17, 23, 32);
+            c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(0, -11); c.bezierCurveTo(7, -2, 7, 6, 0, 7); c.bezierCurveTo(-7, 6, -7, -2, 0, -11); c.fill();
+            c.fillStyle = '#fecaca'; c.beginPath(); c.arc(-2, 1, 1.8, 0, Math.PI * 2); c.fill();
+            const dy = (t * 0.02) % 14;
+            c.fillStyle = '#b91c1c'; c.beginPath(); c.arc(-6, 20 + dy * 0.4, 2.2 - dy * 0.1, 0, Math.PI * 2); c.fill();
+            c.fillRect(-7, 19, 2, 3);
+            return true;
+        }
+        if (id === 'storm_staff') {                                       // 뇌운 지팡이: 지팡이 위에 먹구름 + 번개
+            c.rotate(-Math.PI / 4);
+            c.strokeStyle = '#334155'; c.lineWidth = 4; c.beginPath(); c.moveTo(-28, 0); c.lineTo(8, 0); c.stroke();
+            c.strokeStyle = '#64748b'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-26, -1); c.lineTo(4, -1); c.stroke();
+            c.rotate(Math.PI / 4);
+            const cx = 9, cy = -12;
+            c.fillStyle = '#475569'; [[0, 0, 8], [8, 2, 6], [-7, 2, 6], [3, -5, 6]].forEach(q => { c.beginPath(); c.arc(cx + q[0], cy + q[1], q[2], 0, Math.PI * 2); c.fill(); });
+            c.fillStyle = '#94a3b8'; c.beginPath(); c.arc(cx + 1, cy - 3, 4, 0, Math.PI * 2); c.fill();
+            const f = Math.sin(t * 0.02) > 0 ? 1 : 0.55;
+            c.globalAlpha = f; c.strokeStyle = '#fde047'; c.lineWidth = 2.5;
+            c.beginPath(); c.moveTo(cx + 2, cy + 7); c.lineTo(cx - 2, cy + 13); c.lineTo(cx + 3, cy + 13); c.lineTo(cx - 1, cy + 20); c.stroke();
+            c.globalAlpha = 1;
+            return true;
+        }
+        if (id === 'knight_longsword') {                                  // 기사의 장검: 곧고 긴 은빛 칼날 + 일자 손잡이
+            c.rotate(-Math.PI / 4);
+            c.fillStyle = '#e2e8f0'; c.strokeStyle = '#64748b'; c.lineWidth = 1.2;
+            c.beginPath(); c.moveTo(-4, -4.5); c.lineTo(26, -3.5); c.lineTo(32, 0); c.lineTo(26, 3.5); c.lineTo(-4, 4.5); c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#94a3b8'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2, 0); c.lineTo(27, 0); c.stroke();
+            c.fillStyle = '#475569'; c.fillRect(-7, -12, 4, 24);                // 일자 가드
+            c.fillStyle = '#1d4ed8'; c.beginPath(); c.roundRect(-20, -2.8, 13, 5.6, 2); c.fill();   // 파란 손잡이
+            c.strokeStyle = '#93c5fd'; c.lineWidth = 1; for (let x = -18; x < -8; x += 3) { c.beginPath(); c.moveTo(x, -2.5); c.lineTo(x + 2, 2.5); c.stroke(); }
+            c.fillStyle = '#94a3b8'; c.beginPath(); c.arc(-22, 0, 3.4, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'thunder_hammer') {                                    // 천둥 망치: 네모난 쇠망치 + 금테 + 번개 문양
+            c.rotate(-0.6);
+            c.strokeStyle = '#78350f'; c.lineWidth = 4.5; c.beginPath(); c.moveTo(0, 26); c.lineTo(0, -10); c.stroke();
+            c.strokeStyle = '#facc15'; c.lineWidth = 1.5; for (let y = 12; y < 24; y += 4) { c.beginPath(); c.moveTo(-2.5, y); c.lineTo(2.5, y + 1.5); c.stroke(); }
+            c.fillStyle = '#475569'; c.strokeStyle = '#1e293b'; c.lineWidth = 1.6;
+            c.beginPath(); c.roundRect(-15, -24, 30, 16, 2.5); c.fill(); c.stroke();
+            c.fillStyle = '#94a3b8'; c.fillRect(-15, -22, 30, 3);
+            c.fillStyle = '#eab308'; c.fillRect(-11, -24, 3, 16); c.fillRect(8, -24, 3, 16);
+            c.strokeStyle = Math.sin(t * 0.02) > 0 ? '#fde047' : '#fef9c3'; c.lineWidth = 2;
+            c.beginPath(); c.moveTo(1, -22); c.lineTo(-3, -16); c.lineTo(2, -16); c.lineTo(-2, -10); c.stroke();
+            return true;
+        }
+        if (id === 'blast_arrow') {                                       // 폭발 화살: 검붉은 활 + 폭탄 달린 화살
+            c.rotate(-Math.PI / 4);
+            c.strokeStyle = '#7f1d1d'; c.lineWidth = 4.5;
+            c.beginPath(); c.moveTo(-4, -26); c.quadraticCurveTo(14, 0, -4, 26); c.stroke();
+            c.strokeStyle = '#1c1917'; c.lineWidth = 6; c.beginPath(); c.moveTo(4, -5); c.lineTo(4, 5); c.stroke();
+            c.strokeStyle = '#f5f5f4'; c.lineWidth = 1; c.beginPath(); c.moveTo(-4, -26); c.lineTo(-10, 0); c.lineTo(-4, 26); c.stroke();
+            c.strokeStyle = '#57534e'; c.lineWidth = 2; c.beginPath(); c.moveTo(-10, 0); c.lineTo(20, 0); c.stroke();
+            c.fillStyle = '#1c1917'; c.beginPath(); c.arc(24, 0, 5.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#57534e'; c.beginPath(); c.arc(22.5, -1.5, 1.6, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#a8a29e'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(27, -4); c.quadraticCurveTo(30, -8, 28, -11); c.stroke();
+            c.fillStyle = Math.sin(t * 0.03) > 0 ? '#fde047' : '#f97316'; c.beginPath(); c.arc(28, -11.5, 2.4, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'arcana_longbow') {                                    // 아르카나 장궁: 길고 흰 금빛 활 + 별 보석
+            c.rotate(-Math.PI / 4);
+            c.strokeStyle = '#fef3c7'; c.lineWidth = 4;
+            c.beginPath(); c.moveTo(-8, -30); c.bezierCurveTo(10, -22, 12, -6, 4, 0); c.bezierCurveTo(12, 6, 10, 22, -8, 30); c.stroke();
+            c.strokeStyle = '#d97706'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(-8, -30); c.bezierCurveTo(10, -22, 12, -6, 4, 0); c.bezierCurveTo(12, 6, 10, 22, -8, 30); c.stroke();
+            c.strokeStyle = '#fde68a'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-8, -30); c.lineTo(-12, 0); c.lineTo(-8, 30); c.stroke();
+            c.strokeStyle = '#fbbf24'; c.lineWidth = 2; c.beginPath(); c.moveTo(-12, 0); c.lineTo(26, 0); c.stroke();
+            c.fillStyle = '#fff7ed'; c.beginPath(); c.moveTo(25, -4); c.lineTo(33, 0); c.lineTo(25, 4); c.fill();
+            const s = 4 + Math.sin(t * 0.006) * 0.8;
+            c.fillStyle = '#fde047'; c.beginPath();
+            for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * 0.45 : s; c.lineTo(5 + Math.cos(a) * r, Math.sin(a) * r); }
+            c.closePath(); c.fill();
+            return true;
+        }
+        if (id === 'venom_dagger') {                                      // 독 단검: 물결 모양 초록 칼날 + 독방울
+            c.rotate(-Math.PI / 4);
+            c.fillStyle = '#15803d'; c.strokeStyle = '#052e16'; c.lineWidth = 1.2;
+            c.beginPath(); c.moveTo(-2, -4);
+            for (let x = 0; x <= 22; x += 5.5) c.quadraticCurveTo(x + 2.75, -6.5 + (x / 22) * 3, x + 5.5, -4 + (x / 22) * 3);
+            c.lineTo(28, 0);
+            for (let x = 22; x >= 0; x -= 5.5) c.quadraticCurveTo(x + 2.75, 6.5 - (x / 22) * 3, x, 4 - (x / 22) * 3);
+            c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#86efac'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(24, 0); c.stroke();
+            c.fillStyle = '#1c1917'; c.fillRect(-5, -8, 4, 16);
+            c.fillStyle = '#292524'; c.beginPath(); c.roundRect(-19, -3, 14, 6, 2); c.fill();
+            c.fillStyle = '#a3e635'; c.beginPath(); c.arc(-20, 0, 3, 0, Math.PI * 2); c.fill();
+            const dy = (t * 0.025) % 12;
+            c.fillStyle = '#4ade80'; c.beginPath(); c.arc(14, 6 + dy, 2.2, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'lightning_claw') {                                    // 번개 손톱: 주먹 장갑 + 휘어진 칼날 3개
+            c.rotate(-Math.PI / 4);
+            c.fillStyle = '#1e293b'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.5;
+            c.beginPath(); c.roundRect(-20, -9, 16, 18, 4); c.fill(); c.stroke();
+            c.fillStyle = '#334155'; c.fillRect(-6, -9, 4, 18);
+            [-6, 0, 6].forEach((o, k) => {
+                c.fillStyle = '#bae6fd'; c.strokeStyle = '#0369a1'; c.lineWidth = 1;
+                c.beginPath(); c.moveTo(-3, o - 2); c.quadraticCurveTo(12, o - 4 - k, 27 - Math.abs(o) * 0.6, o + 1); c.quadraticCurveTo(12, o + 1, -3, o + 2); c.closePath(); c.fill(); c.stroke();
+            });
+            if (Math.sin(t * 0.025) > 0.2) { c.strokeStyle = '#fde047'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, -12); c.lineTo(18, -8); c.lineTo(15, -7); c.lineTo(20, -2); c.stroke(); }
+            return true;
+        }
+        if (id === 'bone_flute') {                                        // 뼈 피리: 상아색 뼈 피리 + 구멍 + 해골 끝
+            c.rotate(-Math.PI / 4);
+            c.fillStyle = '#f5f5dc'; c.strokeStyle = '#a8a29e'; c.lineWidth = 1.4;
+            c.beginPath(); c.roundRect(-22, -4.5, 40, 9, 4.5); c.fill(); c.stroke();
+            c.beginPath(); c.arc(-22, -3.5, 3.5, 0, Math.PI * 2); c.arc(-22, 3.5, 3.5, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#57534e'; for (let x = -10; x <= 10; x += 6) { c.beginPath(); c.arc(x, 0, 1.6, 0, Math.PI * 2); c.fill(); }
+            c.fillStyle = '#e7e5e4'; c.beginPath(); c.arc(22, 0, 7, 0, Math.PI * 2); c.fill(); c.stroke();     // 해골 끝
+            c.fillStyle = '#1c1917'; c.beginPath(); c.arc(20, -2.5, 1.7, 0, Math.PI * 2); c.arc(24, -2.5, 1.7, 0, Math.PI * 2); c.fill();
+            c.fillRect(20.5, 2.5, 3, 1.2);
+            const n = (t * 0.002) % 1;
+            c.globalAlpha = 1 - n; c.fillStyle = '#c4b5fd'; c.font = 'bold 10px sans-serif'; c.fillText('♪', 4 + n * 6, -8 - n * 10); c.globalAlpha = 1;
+            return true;
+        }
+        if (id === 'storm_orb') {                                         // 폭풍 수정구: 발톱 받침 위 청록 수정구 + 소용돌이
+            c.fillStyle = '#44403c'; c.strokeStyle = '#1c1917'; c.lineWidth = 1.4;
+            c.beginPath(); c.moveTo(-10, 22); c.lineTo(10, 22); c.lineTo(6, 14); c.lineTo(-6, 14); c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#78716c'; c.lineWidth = 2.5;
+            [-1, 1].forEach(sg => { c.beginPath(); c.moveTo(sg * 5, 15); c.quadraticCurveTo(sg * 14, 6, sg * 9, -2); c.stroke(); });
+            c.fillStyle = 'rgba(45,212,191,0.35)'; c.beginPath(); c.arc(0, -2, 14, 0, Math.PI * 2); c.fill();
+            const g = c.createRadialGradient(-4, -6, 2, 0, -2, 11); g.addColorStop(0, '#ccfbf1'); g.addColorStop(0.5, '#14b8a6'); g.addColorStop(1, '#134e4a');
+            c.fillStyle = g; c.beginPath(); c.arc(0, -2, 11, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#f0fdfa'; c.lineWidth = 1.4; const r0 = t * 0.004;
+            for (let k = 0; k < 2; k++) { c.beginPath(); c.arc(0, -2, 6 - k * 2.5, r0 + k * 2, r0 + k * 2 + 3.2); c.stroke(); }
+            return true;
+        }
+        return false;
+    }
+    function drawShotNew(c, id, age, t) {                                 // 나가는 모양 (오른쪽 방향 기준)
+        if (id === 'crystal_staff') {                                     // 수정 조각
+            for (let k = 3; k >= 1; k--) { c.globalAlpha = 0.25 * (4 - k) / 3; c.fillStyle = '#67e8f9'; const x = -k * 11; c.beginPath(); c.moveTo(x + 5, 0); c.lineTo(x, -3); c.lineTo(x - 5, 0); c.lineTo(x, 3); c.fill(); }
+            c.globalAlpha = 0.35; c.fillStyle = '#a5f3fc'; c.beginPath(); c.moveTo(14, 0); c.lineTo(0, -9); c.lineTo(-10, 0); c.lineTo(0, 9); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#ecfeff'; c.strokeStyle = '#0891b2'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(11, 0); c.lineTo(0, -6); c.lineTo(-7, 0); c.lineTo(0, 6); c.closePath(); c.fill(); c.stroke();
+            c.strokeStyle = '#22d3ee'; c.beginPath(); c.moveTo(-7, 0); c.lineTo(11, 0); c.stroke();
+            return true;
+        }
+        if (id === 'blood_tome') {                                        // 피 구슬 + 핏방울 꼬리
+            for (let k = 1; k <= 4; k++) { c.globalAlpha = 0.7 - k * 0.14; c.fillStyle = '#b91c1c'; c.beginPath(); c.arc(-k * 8, Math.sin(age * 0.5 + k) * 2.5, 4.2 - k * 0.7, 0, Math.PI * 2); c.fill(); }
+            c.globalAlpha = 0.35; c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; const g = c.createRadialGradient(-2, -2, 1, 0, 0, 8); g.addColorStop(0, '#fecaca'); g.addColorStop(0.45, '#dc2626'); g.addColorStop(1, '#4c0519');
+            c.fillStyle = g; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'fire_tome') {                                         // 불덩이 + 불꽃 꼬리
+            const fl = Math.sin(t * 0.04 + age) * 2;
+            c.globalAlpha = 0.55; c.fillStyle = '#f97316';
+            c.beginPath(); c.moveTo(4, -9); c.quadraticCurveTo(-14, -8 - fl, -30, 0); c.quadraticCurveTo(-14, 8 + fl, 4, 9); c.fill();
+            c.globalAlpha = 0.8; c.fillStyle = '#fbbf24';
+            c.beginPath(); c.moveTo(4, -6); c.quadraticCurveTo(-8, -5 + fl, -18, 0); c.quadraticCurveTo(-8, 5 - fl, 4, 6); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#ea580c'; c.beginPath(); c.arc(3, 0, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fde047'; c.beginPath(); c.arc(4, 0, 5.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#fffbeb'; c.beginPath(); c.arc(5, -1, 2.5, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'storm_staff') {                                       // 번개 구슬 (지지직)
+            c.globalAlpha = 0.3; c.fillStyle = '#60a5fa'; c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; c.strokeStyle = '#fde047'; c.lineWidth = 1.6;
+            for (let k = 0; k < 4; k++) {
+                const a = k * Math.PI / 2 + t * 0.012 + age * 0.3, r1 = 7, r2 = 15;
+                c.beginPath(); c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a + 0.35) * (r1 + r2) / 2, Math.sin(a + 0.35) * (r1 + r2) / 2); c.lineTo(Math.cos(a - 0.1) * r2, Math.sin(a - 0.1) * r2); c.stroke();
+            }
+            const g = c.createRadialGradient(0, 0, 1, 0, 0, 7); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#93c5fd'); g.addColorStop(1, '#1d4ed8');
+            c.fillStyle = g; c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'archmage_staff') {                                    // 보라·금빛 별 + 반짝이 꼬리
+            for (let k = 1; k <= 3; k++) { c.globalAlpha = 0.6 - k * 0.15; c.fillStyle = '#fde68a'; c.beginPath(); c.arc(-k * 10, Math.sin(age + k * 2) * 4, 2.6, 0, Math.PI * 2); c.fill(); }
+            c.globalAlpha = 0.35; c.fillStyle = '#c084fc'; c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; c.save(); c.rotate(t * 0.008 + age * 0.2);
+            c.fillStyle = '#a855f7'; c.strokeStyle = '#fbbf24'; c.lineWidth = 2;
+            c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 4.5 : 11; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = '#fef3c7'; c.beginPath(); c.arc(0, 0, 2.5, 0, Math.PI * 2); c.fill();
+            c.restore();
+            return true;
+        }
+        if (id === 'blast_arrow') {                                       // 폭탄 화살 + 불꼬리
+            const fl = Math.sin(t * 0.05 + age) * 1.5;
+            c.globalAlpha = 0.55; c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(-14, -4); c.quadraticCurveTo(-26, -3 - fl, -36, 0); c.quadraticCurveTo(-26, 3 + fl, -14, 4); c.fill();
+            c.globalAlpha = 1; c.strokeStyle = '#44403c'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-18, 0); c.lineTo(8, 0); c.stroke();
+            c.fillStyle = '#b91c1c'; c.beginPath(); c.moveTo(-18, 0); c.lineTo(-23, -4); c.lineTo(-20, 0); c.lineTo(-23, 4); c.fill();
+            c.fillStyle = '#1c1917'; c.beginPath(); c.arc(12, 0, 5.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#78716c'; c.beginPath(); c.arc(10.5, -1.8, 1.6, 0, Math.PI * 2); c.fill();
+            c.fillStyle = Math.sin(t * 0.06 + age) > 0 ? '#fde047' : '#f97316'; c.beginPath(); c.arc(16, -5, 2.2, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'arcana_longbow') {                                    // 빛나는 긴 금빛 화살 + 별 꼬리
+            glowLine(c, '#fde047', 9, 0.3, () => { c.beginPath(); c.moveTo(-34, 0); c.lineTo(16, 0); });
+            c.strokeStyle = '#fffbeb'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-32, 0); c.lineTo(14, 0); c.stroke();
+            c.strokeStyle = '#f59e0b'; c.lineWidth = 1; c.beginPath(); c.moveTo(-32, 0); c.lineTo(14, 0); c.stroke();
+            c.fillStyle = '#fde047'; c.strokeStyle = '#b45309'; c.lineWidth = 1;
+            c.beginPath(); c.moveTo(12, -6); c.lineTo(24, 0); c.lineTo(12, 6); c.lineTo(15, 0); c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = '#fef3c7'; c.beginPath(); c.moveTo(-32, 0); c.lineTo(-38, -5); c.lineTo(-34, 0); c.lineTo(-38, 5); c.fill();
+            for (let k = 0; k < 3; k++) { const x = -42 - k * 9, y = Math.sin(age * 0.6 + k * 2) * 4; c.globalAlpha = 0.8 - k * 0.22; c.fillStyle = '#fde68a';
+                c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x + 1, y - 1); c.lineTo(x + 3, y); c.lineTo(x + 1, y + 1); c.lineTo(x, y + 3); c.lineTo(x - 1, y + 1); c.lineTo(x - 3, y); c.lineTo(x - 1, y - 1); c.fill(); }
+            c.globalAlpha = 1;
+            return true;
+        }
+        if (id === 'thunder_blades') {                                    // 번개 화살 (빛 번짐 없이 다시 그림)
+            const o = Math.sin(t * 0.05 + (age || 0)) * 3;
+            const path = () => { c.beginPath(); c.moveTo(-34, 0); c.lineTo(-22, -5 + o); c.lineTo(-10, 3); c.lineTo(2, -3 - o); c.lineTo(10, 0); };
+            glowLine(c, '#facc15', 9, 0.3, path);
+            c.strokeStyle = '#fde047'; c.lineWidth = 3; path(); c.stroke();
+            c.fillStyle = '#fef9c3'; c.beginPath(); c.moveTo(8, -6); c.lineTo(19, 0); c.lineTo(8, 6); c.closePath(); c.fill();
+            return true;
+        }
+        if (id === 'skull_staff') {                                       // 보라 해골 구슬
+            c.globalAlpha = 0.25; c.fillStyle = '#a855f7'; c.beginPath(); c.arc(-10, 0, 7, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(-19, 0, 4.5, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 0.4; c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#7e22ce'; c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#f5f3ff'; c.beginPath(); c.arc(1, -1, 5.5, 0, Math.PI * 2); c.fill(); c.fillRect(-2, 2.5, 6, 3.5);
+            c.fillStyle = '#3b0764'; c.beginPath(); c.arc(-1, -1.5, 1.6, 0, Math.PI * 2); c.arc(3, -1.5, 1.6, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'bone_flute') {                                        // 빙글빙글 도는 뼈
+            c.globalAlpha = 0.3; c.fillStyle = '#e9d5ff'; c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; c.save(); c.rotate(age * 0.45 + t * 0.004);
+            c.fillStyle = '#fafaf9'; c.strokeStyle = '#a8a29e'; c.lineWidth = 1.2;
+            c.beginPath(); c.roundRect(-9, -2.5, 18, 5, 2); c.fill(); c.stroke();
+            [[-9, -3], [-9, 3], [9, -3], [9, 3]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], 3.2, 0, Math.PI * 2); c.fill(); c.stroke(); });
+            c.restore();
+            return true;
+        }
+        if (id === 'soul_lantern') {                                      // 푸른 도깨비불 (꼬리가 뒤로)
+            const w = Math.sin(t * 0.03 + age) * 2;
+            c.globalAlpha = 0.35; c.fillStyle = '#38bdf8'; c.beginPath(); c.moveTo(8, 0); c.bezierCurveTo(8, -12, -10, -10, -28, w); c.bezierCurveTo(-10, 10, 8, 12, 8, 0); c.fill();
+            c.globalAlpha = 0.8; c.fillStyle = '#7dd3fc'; c.beginPath(); c.moveTo(7, 0); c.bezierCurveTo(7, -8, -6, -7, -18, w * 0.6); c.bezierCurveTo(-6, 7, 7, 8, 7, 0); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#e0f2fe'; c.beginPath(); c.arc(1, 0, 4, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#0c4a6e'; c.beginPath(); c.arc(0, -1, 0.9, 0, Math.PI * 2); c.arc(3, -1, 0.9, 0, Math.PI * 2); c.fill();
+            return true;
+        }
+        if (id === 'storm_orb') {                                         // 청록 소용돌이 구슬
+            c.globalAlpha = 0.3; c.fillStyle = '#2dd4bf'; c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; const g = c.createRadialGradient(-2, -2, 1, 0, 0, 9); g.addColorStop(0, '#f0fdfa'); g.addColorStop(0.5, '#14b8a6'); g.addColorStop(1, '#134e4a');
+            c.fillStyle = g; c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#ccfbf1'; c.lineWidth = 1.6; const r0 = -(t * 0.015 + age * 0.4);
+            for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(0, 0, 12 - k * 3, r0 + k * 2.1, r0 + k * 2.1 + 2.2); c.stroke(); }
+            return true;
+        }
+        return false;
+    }
+    // 근접 무기 휘두르기 모양 (기사 · 도적) — 무기마다 다름
+    function drawSwingNew(c, x, y, a, r, wid, crit, lf, col) {
+        const sweep = (1 - lf) * 0.5;
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, lf * 1.4));
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        const thrust = (color, core, w) => {                              // 찌르기 빛
+            c.translate(x, y); c.rotate(a);
+            c.globalAlpha *= 0.45; c.fillStyle = color; c.beginPath(); c.moveTo(6, -w * 1.6); c.lineTo(r + 16, 0); c.lineTo(6, w * 1.6); c.closePath(); c.fill();
+            c.globalAlpha /= 0.45;
+            const g = c.createLinearGradient(0, 0, r, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, core);
+            c.fillStyle = g; c.beginPath(); c.moveTo(10, -w); c.lineTo(r + 10, 0); c.lineTo(10, w); c.closePath(); c.fill();
+        };
+        const arcStroke = (rr, a1, a2, color, w, alpha) => { c.save(); c.globalAlpha *= alpha; c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.arc(x, y, rr, a1, a2); c.stroke(); c.restore(); };
+        if (wid === 'boomerang') {                                        // 쇠 부메랑: 짧게 휘어 긋기 (회색 두 줄)
+            const ar = 0.75;
+            arcStroke(r * 0.7, a - ar + sweep, a + ar - sweep * 0.3, '#94a3b8', 16, 0.4);
+            arcStroke(r * 0.7, a - ar + sweep, a + ar - sweep * 0.3, '#e2e8f0', 4, 1);
+            arcStroke(r * 0.5, a - ar * 0.7 + sweep, a + ar * 0.7 - sweep * 0.3, '#cbd5e1', 3, 0.8);
+        } else if (wid === 'stab' || wid === 'dagger') {                  // 단검 찌르기 (쇠 단검은 끝이 반짝)
+            thrust(col || '#e2e8f0', '#f8fafc', wid === 'dagger' ? 9 : 11);
+            if (wid === 'dagger') { const s = 6 + (1 - lf) * 8; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.moveTo(r + 10 - s, 0); c.lineTo(r + 10 + s, 0); c.moveTo(r + 10, -s); c.lineTo(r + 10, s); c.stroke(); }
+        } else if (wid === 'venom_dagger') {                              // 독 찌르기 + 독방울
+            thrust('#22c55e', '#bbf7d0', 10);
+            c.fillStyle = '#4ade80';
+            for (let k = 0; k < 4; k++) { const px = 30 + k * (r - 20) / 4, py = 6 + (1 - lf) * (14 + k * 4); c.beginPath(); c.arc(px, py, 3 - k * 0.3, 0, Math.PI * 2); c.fill(); }
+        } else if (wid === 'lightning_claw') {                            // 파란 손톱 3줄 할퀴기
+            c.translate(x, y); c.rotate(a);
+            const L = r * (0.55 + (1 - lf) * 0.45);
+            [-16, 0, 16].forEach((o, k) => {
+                const path = () => { c.beginPath(); c.moveTo(r * 0.2, o - 12); c.lineTo(r * 0.25 + L * 0.35, o - 4 + (k - 1) * 2); c.lineTo(r * 0.25 + L * 0.6, o + 3); c.lineTo(r * 0.25 + L, o + 10); };
+                glowLine(c, '#38bdf8', 10, 0.35, path);
+                c.strokeStyle = '#e0f2fe'; c.lineWidth = 3; path(); c.stroke();
+            });
+        } else if (wid === 'shadow_blades') {                             // 보라 X자 쌍검
+            c.translate(x, y); c.rotate(a);
+            const p = 1 - lf, L = r * 0.75;
+            [[-1, 1], [1, -1]].forEach(([s1, s2], k) => {
+                const prog = Math.min(1, p * 2.2 - k * 0.3); if (prog <= 0) return;
+                const x1 = r * 0.25, y1 = s1 * L * 0.5, x2 = x1 + L * prog, y2 = y1 + (s2 - s1) * L * 0.5 * prog;
+                glowLine(c, '#8b5cf6', 14, 0.4, () => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); });
+                c.strokeStyle = '#ede9fe'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+            });
+        } else if (wid === 'frost_spear') {                               // 얼음 찌르기 + 얼음 조각
+            thrust('#7dd3fc', '#e0f2fe', 12);
+            c.fillStyle = '#bae6fd';
+            for (let k = 0; k < 5; k++) { const px = r * 0.4 + k * r * 0.15, py = ((k % 2) ? -1 : 1) * (10 + (1 - lf) * 16); c.beginPath(); c.moveTo(px, py - 5); c.lineTo(px + 4, py); c.lineTo(px, py + 5); c.lineTo(px - 4, py); c.fill(); }
+        } else if (wid === 'knight_longsword') {                          // 넓은 은빛 두 줄 베기
+            const ar = 0.95;
+            arcStroke(r * 0.92, a - ar + sweep, a + ar - sweep * 0.3, '#cbd5e1', 14, 0.35);
+            arcStroke(r * 0.92, a - ar + sweep, a + ar - sweep * 0.3, '#f8fafc', 4, 1);
+            arcStroke(r * 0.72, a - ar * 0.9 + sweep, a + ar * 0.9 - sweep * 0.3, '#f8fafc', 3, 0.8);
+        } else if (wid === 'fire_axe') {                                  // 짧고 두꺼운 불꽃 내려찍기 + 불똥
+            const ar = 0.6;
+            arcStroke(r * 0.8, a - ar + sweep, a + ar - sweep * 0.3, '#f97316', 26, 0.4);
+            arcStroke(r * 0.8, a - ar + sweep, a + ar - sweep * 0.3, '#fb923c', 11, 1);
+            arcStroke(r * 0.8, a - ar * 0.8 + sweep, a + ar * 0.8 - sweep * 0.3, '#fde047', 4, 1);
+            c.fillStyle = '#fbbf24';
+            for (let k = 0; k < 7; k++) { const aa = a - ar + k * ar * 2 / 6, rr = r * (0.85 + (1 - lf) * 0.5); c.beginPath(); c.arc(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr, 3, 0, Math.PI * 2); c.fill(); }
+        } else if (wid === 'thunder_hammer') {                            // 망치 쿵: 앞쪽 땅에 충격파 + 번개 갈래
+            const hx = x + Math.cos(a) * r * 0.7, hy = y + Math.sin(a) * r * 0.7 + 10, p = 1 - lf, rr = 18 + p * 60;
+            c.save(); c.globalAlpha *= 0.35; c.fillStyle = '#fde047'; c.beginPath(); c.ellipse(hx, hy, rr, rr * 0.55, 0, 0, Math.PI * 2); c.fill(); c.restore();
+            c.strokeStyle = '#fef08a'; c.lineWidth = 4; c.beginPath(); c.ellipse(hx, hy, rr, rr * 0.55, 0, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = '#facc15'; c.lineWidth = 2.5;
+            for (let k = 0; k < 6; k++) { const aa = k * Math.PI / 3 + 0.3, r1 = rr * 0.3, r2 = rr * 1.1;
+                c.beginPath(); c.moveTo(hx + Math.cos(aa) * r1, hy + Math.sin(aa) * r1 * 0.55); c.lineTo(hx + Math.cos(aa + 0.25) * (r1 + r2) / 2, hy + Math.sin(aa + 0.25) * (r1 + r2) / 2 * 0.55); c.lineTo(hx + Math.cos(aa) * r2, hy + Math.sin(aa) * r2 * 0.55); c.stroke(); }
+        } else if (wid === 'arcana_sword') {                              // 큰 금빛 베기 + 바깥 초승달 검기
+            const ar = 1.15;
+            arcStroke(r * 1.05, a - ar + sweep, a + ar - sweep * 0.3, '#fde68a', 30, 0.3);
+            arcStroke(r * 0.88, a - ar + sweep, a + ar - sweep * 0.3, '#fbbf24', 14, 1);
+            arcStroke(r * 0.88, a - ar + sweep, a + ar - sweep * 0.3, '#fffbeb', 5, 1);
+            arcStroke(r * (1.12 + (1 - lf) * 0.25), a - ar * 0.6, a + ar * 0.6, '#fef3c7', 4, 0.8);
+            c.fillStyle = '#fef9c3';
+            for (let k = 0; k < 5; k++) { const aa = a - ar + k * ar / 2, rr = r * (1 + (1 - lf) * 0.3); c.beginPath(); c.arc(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr, 2.5, 0, Math.PI * 2); c.fill(); }
+        } else {                                                          // 무기 없음: 기본 하얀 베기
+            const ar = 0.55, cc = col || '#e2e8f0';
+            arcStroke(r * 0.85, a - ar + sweep, a + ar - sweep * 0.3, cc, 22, 0.35);
+            arcStroke(r * 0.85, a - ar + sweep, a + ar - sweep * 0.3, cc, 9, 1);
+        }
+        c.restore();
+        if (crit) {                                                       // 크리티컬: 금빛 별 폭발
+            c.save(); c.globalAlpha = Math.min(1, lf * 1.6); c.fillStyle = '#fde047';
+            for (let k = 0; k < 10; k++) { const aa = k / 10 * Math.PI * 2, rr = r * (1.15 - lf * 0.4); c.beginPath(); c.arc(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr * 0.7, 5, 0, Math.PI * 2); c.fill(); }
+            c.restore();
+        }
+    }
     // 아이콘: 가운데 기준 약 -24~24 크기, 대각선(왼쪽 아래 → 오른쪽 위)으로 놓인 모습
-    function drawWeaponIcon(c, id) { if (WEAPON_LOOK[id]) return drawWeaponLook(drawWeaponIconBase, c, id); return drawWeaponIconBase(c, id); }
+    const MAGE_WEAPONS = ['crystal_staff', 'blood_tome', 'fire_tome', 'storm_staff', 'archmage_staff'];
+    function drawWeaponIcon(c, id) { return drawWeaponIconBase(c, id); }   // L1.5: 색만 바꾼 무기 없음 (전부 따로 그림)
     function drawWeaponIconBase(c, id) {
         const t = performance.now();
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
+        if (drawWeaponIconNew(c, id, t)) { c.restore(); return; }
         if (id === 'slingshot') {
             c.rotate(-0.35);
             c.strokeStyle = '#78350f'; c.lineWidth = 5;
@@ -4081,11 +4446,12 @@
     }
 
     // 날아가는 공격: 원점에서 오른쪽(+x)으로 날아가는 모습
-    function drawWeaponShot(c, id, age) { if (WEAPON_LOOK[id]) return drawWeaponLook(drawWeaponShotBase, c, id, age); return drawWeaponShotBase(c, id, age); }
+    function drawWeaponShot(c, id, age) { return drawWeaponShotBase(c, id, age); }
     function drawWeaponShotBase(c, id, age) {
         const t = performance.now();
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
+        if (drawShotNew(c, id, age || 0, t)) { c.restore(); return; }
         if (id === 'slingshot') {
             c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 4; c.beginPath(); c.moveTo(-18, 0); c.lineTo(-4, 0); c.stroke();
             c.fillStyle = '#6b7280'; c.strokeStyle = '#1f2937'; c.lineWidth = 1.5;
@@ -4302,6 +4668,7 @@
     // =====================================================================
     const WEAPON_VAMP = { blood_tome: 0.01, archmage_staff: 0.015, knight_longsword: 0.01, arcana_sword: 0.02, arcana_longbow: 0.015, shadow_blades: 0.02, blood_scythe: 0.02 };
     function weaponVamp() { return WEAPON_VAMP[equippedWeaponId()] || 0; }
+    const LEG_CRIT = { every: 20, mul: 2.5 };                              // L1.7: 전설 무기 크리티컬 — 모든 직업 똑같이 20번에 1번 2.5배
     function weaponCount(key) { player._wc = player._wc || {}; return (player._wc[key] = (player._wc[key] || 0) + 1); }   // n번째 공격 세기
     function chainLightning(m, dmg, n, pct, range) {                       // 맞은 몹 주변 n마리에게 번개
         const near = monsters.filter(o => o !== m && o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - m.x, o.y - m.y) < (range || 230))
@@ -4351,18 +4718,7 @@
         }
     }
     // 새 무기 그림: 비슷한 무기 그림에 색을 바꾸고 표시를 붙임
-    const WEAPON_LOOK = {
-        blood_tome:       { base: 'fire_tome',      filter: 'hue-rotate(330deg) saturate(1.7) brightness(0.85)', mark: '🩸' },
-        storm_staff:      { base: 'crystal_staff',  filter: 'hue-rotate(170deg) saturate(1.6)', mark: '⚡' },
-        knight_longsword: { base: 'arcana_sword',   filter: 'grayscale(0.85) brightness(1.15)', mark: '' },
-        thunder_hammer:   { base: 'fire_axe',       filter: 'hue-rotate(185deg) saturate(1.4) brightness(1.1)', mark: '⚡' },
-        blast_arrow:      { base: 'bow',            filter: 'hue-rotate(-25deg) saturate(2.2)', mark: '💥' },
-        arcana_longbow:   { base: 'thunder_blades', filter: 'hue-rotate(-35deg) saturate(1.5) brightness(1.2)', mark: '✨' },
-        venom_dagger:     { base: 'dagger',         filter: 'sepia(1) hue-rotate(50deg) saturate(3)', mark: '🧪' },
-        lightning_claw:   { base: 'shadow_blades',  filter: 'hue-rotate(170deg) saturate(1.8) brightness(1.2)', mark: '⚡' },
-        bone_flute:       { base: 'skull_staff',    filter: 'grayscale(1) brightness(1.6)', mark: '🦴' },
-        storm_orb:        { base: 'soul_lantern',   filter: 'hue-rotate(160deg) saturate(1.6)', mark: '🌀' }
-    };
+    const WEAPON_LOOK = {};                                              // L1.5: 색만 바꾼 무기 없음
     // 색 바꾼 무기: 큰 화면에 바로 필터를 걸면 아주 느려지므로, 작은 그림판에 그려서 색을 입힌 뒤 붙임
     const LOOK_S = 240, LOOK_R = 2, lookCache = {};
     let lookA = null;
@@ -5663,18 +6019,19 @@
         else if (lv >= 15) { style = 'hellfire_storm'; color = '#e879f9'; }
         else if (lv >= 10) { style = 'dragon_blaze'; color = '#ef4444'; }
         else if (lv >= 5) { style = 'flame_burst'; color = '#f97316'; }
+        if (wid) { style = 'w_' + wid; color = WEAPON_GRADES[weaponInfo(wid).grade].color; }   // L1.5: 무기마다 다른 모양
         const speed = Math.min(13.5, 9.5 + evoTier * 0.6);
         const radius = 8.5 + Math.min(5, evoTier * 1.1);
         const life = Math.max(8, Math.round(380 / speed));
         const volley = ++mageVolleySeq;
         const stormNow = wid === 'storm_staff' && weaponCount('storm_staff') % 4 === 0;          // 뇌운 지팡이: 4번째마다 번개
-        const critNow = wid === 'archmage_staff' && weaponCount('archmage_staff') % 20 === 0;     // 대마법사: 20번에 1번 크리티컬
+        const critNow = wid === 'archmage_staff' && weaponCount('archmage_staff') % LEG_CRIT.every === 0;     // 대마법사: 20번에 1번 크리티컬
         offsets.forEach((off, k) => {
             const a = angle + off;
             projectiles.push({
                 x: player.x + Math.cos(a) * 22, y: player.y - 10 + Math.sin(a) * 22,
                 vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a,
-                radius: radius, damage: critNow ? atkDmg * 2 : atkDmg, color, isPlayerShot: true, shotStyle: style, life: life,
+                radius: radius, damage: critNow ? Math.round(atkDmg * LEG_CRIT.mul) : atkDmg, color, isPlayerShot: true, shotStyle: style, life: life,
                 wBurn: wid === 'fire_tome', volley: volley, passBabies: !!(nearestMonster && isBossMon(nearestMonster)),
                 pVamp: weaponVamp(), pCrit: critNow, wChainN: stormNow && k === Math.floor((offsets.length - 1) / 2) ? 3 : 0, wChainPct: 0.5
             });
@@ -5787,7 +6144,6 @@
         if (mpRole === 'client') {
             if (window.MPNet && m.nid) window.MPNet.queueHit(m.nid, dmg, forceKill ? -7 : (frz || 0));
             let shown = m.enraged && !m.isCrocBaby ? Math.max(1, Math.round(dmg * 0.5)) : dmg;
-            if (BABY_TYPES.includes(m.type) && babyParentNear(m)) shown = Math.max(1, Math.round(shown / 5));
             m._localHitAt = Date.now();
             m.hp = Math.max(1, m.hp - shown);
             m.hitFlash = 6;
@@ -5812,7 +6168,6 @@
                 if (Date.now() - (m._dodgeTxtAt || 0) > 400) { m._dodgeTxtAt = Date.now(); mpCrocSay(m, 60, "💨 회피!", "#fca5a5"); }
                 return;
             }
-            if (monsters.some(o => o.nid === m.motherNid && o.hp > 0)) dmg = Math.max(1, Math.round(dmg / 5));
         }
         m.hp -= dmg;
         m.lastHitAt = Date.now();
@@ -7406,7 +7761,7 @@
                     if (proj.isPlayerShot && player.vampTimer > 0) playerVampHeal(dmgOut, 0);
                     if (proj.wBurn || proj.wChain) weaponOnHit(proj, m, dmgOut);
                     if (proj.pVamp) playerVampHeal(dmgOut, proj.pVamp);
-                    if (proj.pCrit && !proj.critShown) { proj.critShown = true; showCritical(m.x, m.y, dmgOut); }
+                    if (proj.pCrit && !proj.critShown) { proj.critShown = true; critShowMerged(m, dmgOut); }
                     if (proj.wChainN) chainLightning(m, dmgOut, proj.wChainN, proj.wChainPct || 0.5);
                     if (proj.wBlast) blastAt(m.x, m.y, m, dmgOut, proj.wBlast, proj.wBlastPct || 0.4);
                     if (proj.pierceMax) { proj.hitN = (proj.hitN || 0) + 1; if (proj.hitN < proj.pierceMax) { (proj.hitSet = proj.hitSet || new Set()).add(m); continue; } }
@@ -7694,6 +8049,7 @@
                 ctx.save();
                 ctx.translate(proj.x, proj.y);
                 ctx.rotate(Math.atan2(proj.vy, proj.vx));
+                if (MAGE_WEAPONS.includes(proj.shotStyle.slice(2))) { const sc = Math.max(0.9, Math.min(1.5, (proj.radius || 9) / 9)); ctx.scale(sc, sc); }
                 drawWeaponShot(ctx, proj.shotStyle.slice(2), 60 - (proj.life || 0));
                 ctx.restore();
                 continue;
@@ -8329,12 +8685,12 @@
         if (m.type === 'boss_kraken') {
             m.dormant = b[14] === '1';
             if (m.dormant) { m.name = '🦑 수상한 꼬마 오징어'; m.level = 1; m.radius = 24; }
-            else { m.name = '★★★★★★★ 심해의 왕 크라켄'; m.level = 130; m.radius = 150; }
+            else { m.name = '★★★★★★★ 심해의 왕 크라켄'; m.level = BOSS_TUNE.boss_kraken.lv; m.radius = 150; }
         }
         if (m.type.startsWith('boss_trex')) {
             m.dormant = b[14] === '1';
             if (m.dormant) { m.name = '🥚 거대한 공룡 알'; m.level = 1; m.radius = 46; }
-            else { m.name = m.male ? '★★★★★★★★ 폭군 티라노사우르스 (수컷)' : '★★★★★★★★ 폭군 티라노사우르스 (암컷)'; m.level = m.male ? 145 : 140; m.radius = 150; }
+            else { m.name = m.male ? '★★★★★★★★ 폭군 티라노사우르스 (수컷)' : '★★★★★★★★ 폭군 티라노사우르스 (암컷)'; m.level = BOSS_TUNE.boss_trex.lv; m.radius = 150; }
         }
         m.emergeTimer = +a[11] || 0;
         m.jumpHeight = +a[7] || 0;
@@ -8616,7 +8972,7 @@
     function mpEnrage(m) {
         if (m.enraged) return;
         m.enraged = true;
-        m.babyTimer = 1e9;          // v11: 주기적으로 낳지 않고, 분노하는 순간 한 번만 10마리
+        m.babyTimer = BABY_TUNE.every;   // L1.5: 분노하는 순간 5마리, 그 뒤 20초마다 5마리까지 다시 채움
         mpSpawnBabies(m);
         mpCrocSay(m, m.isCroc || m.isGolemKing || m.isTrex ? 200 : 130, m.isTrex ? "🔴 티라노사우르스가 분노해 붉게 변했습니다!! (파란 불!)" : m.isKraken ? "🔴 크라켄이 분노해 붉게 변했습니다!!" : m.isGolemKing ? "🔥 골렘왕의 몸에서 붉은 용암이 흘러내립니다!!" : m.isCroc ? "🔴 고대 악어가 분노해 붉게 변했습니다!!" : "🔴 여치가 분노해 붉게 변했습니다!!", "#f87171");
         playSound('thunder');
@@ -8732,18 +9088,18 @@
             for (let k = 0; k < 3; k++) mpSpawnEnemyProj({ x: m.x + Math.cos(ang) * (70 + k * 26), y: m.y - 20 + Math.sin(ang) * (70 + k * 26), vx: Math.cos(ang) * 10, vy: Math.sin(ang) * 10, radius: 12, damage: Math.floor(m.atk * 0.7), color: '#38bdf8', life: 80, stunSec: 2 });
             if (Math.random() < 0.35) mpCrocSay(m, 140, "🐊 물 대포!!", "#7dd3fc");
         }
-        // 빨간 새끼 악어: 분노 10초 뒤부터 15초마다 3마리 (한 마리당 최대 6마리)
+        // 빨간 새끼 악어: 분노하면 20초마다 5마리까지 다시 채움
         if (E && mpRole !== 'client') {
             m.babyTimer = (m.babyTimer == null ? 600 : m.babyTimer) - 1;
             if (m.babyTimer <= 0) {
-                m.babyTimer = 900;
+                m.babyTimer = BABY_TUNE.every;
                 const have = monsters.filter(b => b.isCrocBaby && b.motherNid === m.nid).length;
-                const cnt = Math.max(0, 5 - have);   // 악어 한 마리당 붉은 새끼 악어 5마리까지
+                const cnt = Math.max(0, BABY_TUNE.max - have);   // 악어 한 마리당 붉은 새끼 악어 5마리까지
                 for (let s = 0; s < cnt; s++) {
                     const sa = Math.random() * Math.PI * 2;
                     spawnMonster('croc_baby', m.x + Math.cos(sa) * 150, m.y + Math.sin(sa) * 90);
                     const b = monsters[monsters.length - 1];
-                    if (b && b.isCrocBaby) { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; }
+                    if (b && b.isCrocBaby) { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; tuneBaby(b, m); }
                 }
                 if (cnt > 0) mpCrocSay(m, 160, `🐊 붉은 새끼 악어 ${cnt}마리가 태어났습니다!!`, "#f87171");
             }
@@ -8987,18 +9343,18 @@
             m.chargeAngle = ang;
             mpCrocSay(m, 170, "🗿 거신이 몸을 말아 굴러옵니다!!", "#fdba74");
         }
-        // 분노: 용암 꼬마 골렘 소환 (15초마다 3마리, 최대 6마리)
+        // 분노: 용암 꼬마 골렘 20초마다 5마리까지 다시 채움
         if (E) {
             m.babyTimer = (m.babyTimer == null ? 600 : m.babyTimer) - 1;
             if (m.babyTimer <= 0) {
-                m.babyTimer = 900;
+                m.babyTimer = BABY_TUNE.every;
                 const have = monsters.filter(b => b.type === 'golem_lava_imp' && b.motherNid === m.nid).length;
-                const cnt = Math.min(3, 6 - have);
+                const cnt = Math.max(0, BABY_TUNE.max - have);
                 for (let s = 0; s < cnt; s++) {
                     const sa = Math.random() * Math.PI * 2;
                     spawnMonster('golem_lava_imp', m.x + Math.cos(sa) * 160, m.y + Math.sin(sa) * 90);
                     const b = monsters[monsters.length - 1];
-                    if (b && b.type === 'golem_lava_imp') { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; }
+                    if (b && b.type === 'golem_lava_imp') { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; tuneBaby(b, m); }
                 }
                 if (cnt > 0) mpCrocSay(m, 190, `🔥 용암 꼬마 골렘 ${cnt}마리가 솟아났습니다!!`, "#f87171");
             }
@@ -9064,7 +9420,7 @@
         m.dormant = false;
         m.emergeTimer = 90;
         m.name = '★★★★★★★ 심해의 왕 크라켄';
-        m.level = 130;
+        m.level = BOSS_TUNE.boss_kraken.lv;
         m.radius = 150;
         m.hp = m.maxHp;
         m.lastNearAt = Date.now();
@@ -9221,14 +9577,14 @@
         if (E) {
             m.babyTimer = (m.babyTimer == null ? 600 : m.babyTimer) - 1;
             if (m.babyTimer <= 0) {
-                m.babyTimer = 900;
+                m.babyTimer = BABY_TUNE.every;
                 const have = monsters.filter(b => b.type === 'sea_squidling' && b.motherNid === m.nid).length;
-                const cnt = Math.max(0, 5 - have);
+                const cnt = Math.max(0, BABY_TUNE.max - have);
                 for (let s = 0; s < cnt; s++) {
                     const sa = Math.random() * Math.PI * 2;
                     spawnMonster('sea_squidling', m.x + Math.cos(sa) * 170, m.y + Math.sin(sa) * 100);
                     const b = monsters[monsters.length - 1];
-                    if (b && b.type === 'sea_squidling') { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; }
+                    if (b && b.type === 'sea_squidling') { b.motherNid = m.nid; b.homeX = m.x; b.homeY = m.y; tuneBaby(b, m); }
                 }
                 if (cnt > 0) mpCrocSay(m, 200, `🦑 붉은 새끼 오징어 ${cnt}마리가 태어났습니다!!`, "#f87171");
             }
@@ -9333,6 +9689,13 @@
         floatingTexts.push({ x: x, y: y - 95, text: '💥 CRITICAL!!', sub: dmg ? dmg.toLocaleString() : '', color: '#fde047', life: 85, max: 85, crit: true });
     }
     let critFlashT = 0;
+    function critShowMerged(m, dmg) {                                     // 한 번에 쏜 크리티컬 여러 발이 같은 몹에 맞으면 숫자를 합침
+        const ft = floatingTexts.find(f => f.crit && f.critNid === (m.nid || m) && ((f.max || 85) - f.life) < 75);
+        if (ft) { ft.sum += dmg; ft.sub = ft.sum.toLocaleString(); ft._img = null; ft.x = m.x; return; }
+        showCritical(m.x, m.y, dmg);
+        const f = floatingTexts[floatingTexts.length - 1];
+        if (f && f.crit) { f.critNid = m.nid || m; f.sum = dmg; }
+    }
     function critFlash() {
         const fl = document.getElementById('crit-flash');
         if (fl) { clearTimeout(critFlashT); fl.style.transition = 'none'; fl.style.opacity = '1'; critFlashT = setTimeout(() => { fl.style.transition = 'opacity .5s'; fl.style.opacity = '0'; }, 150); }
@@ -9425,28 +9788,8 @@
         if (crit) critFlash();
     }
     function drawMeleeSlashAt(c, x, y, a, r, wid, crit, lifeFrac, ovr) {
-        const cfg = ovr || WEAPON_MELEE[wid] || { arc: 1, color: '#ffffff' };
-        const col = crit ? '#ffffff' : cfg.color;
-        c.save();
-        c.globalAlpha = Math.max(0, Math.min(1, lifeFrac * 1.4));
-        c.shadowColor = crit ? '#fde047' : cfg.color; c.shadowBlur = crit ? 30 : 14;
-        if (wid === 'frost_spear' || wid === 'stab') {                 // 찌르기: 길고 뾰족한 빛
-            c.translate(x, y); c.rotate(a);
-            const g = c.createLinearGradient(0, 0, r, 0); g.addColorStop(0, 'rgba(186,230,253,0)'); g.addColorStop(1, '#e0f2fe');
-            c.fillStyle = g; c.beginPath(); c.moveTo(10, -12); c.lineTo(r + 10, 0); c.lineTo(10, 12); c.closePath(); c.fill();
-        } else {
-            const sweep = (1 - lifeFrac) * 0.5;
-            c.strokeStyle = col; c.lineCap = 'round';
-            c.lineWidth = crit ? 18 : 12;
-            c.beginPath(); c.arc(x, y, r * 0.85, a - cfg.arc + sweep, a + cfg.arc - sweep * 0.3); c.stroke();
-            c.globalAlpha *= 0.5; c.lineWidth = crit ? 30 : 22;
-            c.beginPath(); c.arc(x, y, r * 0.6, a - cfg.arc * 0.8 + sweep, a + cfg.arc * 0.8 - sweep * 0.3); c.stroke();
-        }
-        if (crit) {                                                    // 크리티컬: 금빛 별 폭발
-            c.globalAlpha = Math.min(1, lifeFrac * 1.6); c.fillStyle = '#fde047';
-            for (let k = 0; k < 10; k++) { const aa = k / 10 * Math.PI * 2, rr = r * (1.15 - lifeFrac * 0.4); c.beginPath(); c.arc(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr * 0.7, 5, 0, Math.PI * 2); c.fill(); }
-        }
-        c.restore();
+        const cfg = ovr || WEAPON_MELEE[wid] || {};
+        drawSwingNew(c, x, y, a, r, wid, crit, lifeFrac, cfg.color);
     }
     function mpDrawMeleeSlashes() {
         for (let i = meleeSlashes.length - 1; i >= 0; i--) {
@@ -9631,18 +9974,18 @@
         if (m.babiesBorn || mpRole === 'client' || !(m.isCroc || m.isGolemKing || m.isKraken || m.isTrex)) return;
         m.babiesBorn = true;
         const type = m.isTrex ? (m.male ? 'dino_baby_m' : 'dino_baby') : m.isCroc ? 'croc_baby' : (m.isGolemKing ? 'golem_lava_imp' : 'sea_squidling');
-        for (let s = 0; s < 10; s++) {
-            const sa = s / 10 * Math.PI * 2 + Math.random() * 0.4, rr = 300 + Math.random() * 200;      // 보스 주변 300~500 거리로 흩어짐
+        for (let s = 0; s < BABY_TUNE.max; s++) {
+            const sa = s / BABY_TUNE.max * Math.PI * 2 + Math.random() * 0.4, rr = 300 + Math.random() * 200;      // 보스 주변 300~500 거리로 흩어짐
             let bx = m.x + Math.cos(sa) * rr, by = m.y + Math.sin(sa) * rr * 0.8;
             if (m.leashMinX !== undefined) bx = Math.max(m.leashMinX + 60, Math.min((m.leashMaxX || WORLD_WIDTH) - 60, bx));
             by = Math.max(100, Math.min(WORLD_HEIGHT - 100, by));
             spawnMonster(type, bx, by);
             const b = monsters[monsters.length - 1];
-            if (b && b.type === type) { b.motherNid = m.nid; b.homeX = bx; b.homeY = by; b.isBaby = true; b.spawnInvUntil = Date.now() + 2000; }
+            if (b && b.type === type) { b.motherNid = m.nid; b.homeX = bx; b.homeY = by; b.isBaby = true; b.spawnInvUntil = Date.now() + 2000; tuneBaby(b, m); }
             for (let q = 0; q < 8; q++) particles.push({ x: bx + (Math.random() - 0.5) * 40, y: by - 10 + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 3, size: 5, color: q % 2 ? '#fde68a' : '#fef3c7', life: 22 });
         }
         const label = m.isTrex ? '🦖 아기 티라노' : m.isCroc ? '🐊 붉은 새끼 악어' : (m.isGolemKing ? '🔥 용암 꼬마 골렘' : '🦑 붉은 새끼 오징어');
-        mpCrocSay(m, 210, `${label} 10마리가 태어났습니다!!`, "#f87171");
+        mpCrocSay(m, 210, `${label} ${BABY_TUNE.max}마리가 태어났습니다!!`, "#f87171");
     }
 
 
@@ -9678,7 +10021,7 @@
         m.dormant = false;
         m.emergeTimer = 90;
         m.name = m.male ? '★★★★★★★★ 폭군 티라노사우르스 (수컷)' : '★★★★★★★★ 폭군 티라노사우르스 (암컷)';
-        m.level = m.male ? 145 : 140;
+        m.level = BOSS_TUNE.boss_trex.lv;
         m.radius = 150;
         m.hp = m.maxHp;
         m.lastNearAt = Date.now();
@@ -10465,6 +10808,57 @@
     }
 
     let isChatOpen = false;
+    // ---- 💬 공통 채팅창: 누가 말하든 화면 한쪽에 이름과 함께 10초 동안 ----
+    const CHAT_LOG_SEC = 10, chatLog = [], chatSeen = {};
+    const CHAT_COLORS = ['#7dd3fc', '#86efac', '#f9a8d4', '#fdba74', '#c4b5fd', '#5eead4'];
+    function chatLogPush(name, text, color) {
+        chatLog.push({ name: String(name || '').slice(0, 16), text: String(text || '').slice(0, 60), color: color || '#e2e8f0', t: Date.now() });
+        while (chatLog.length > 8) chatLog.shift();
+        chatLogRender();
+    }
+    function chatLogLayout() {
+        const el = document.getElementById('chat-log'); if (!el) return 5;
+        const hud = document.getElementById('top-hud');
+        const portrait = innerHeight > innerWidth, phoneLand = !portrait && innerHeight < 520;
+        let top = 100;
+        try { const r = hud.getBoundingClientRect(); top = Math.round(r.bottom + 6); } catch (e) {}
+        el.style.top = top + 'px';
+        if (portrait) { el.style.left = '8px'; el.style.width = 'calc(100vw - 16px)'; }      // 세로 화면: 맨 위 메뉴 아래, 화면 폭에 맞춰
+        else if (phoneLand) { el.style.left = '8px'; el.style.width = '300px'; }             // 핸드폰 가로: 왼쪽 위 정보창 아래 (조이스틱보다 위)
+        else { el.style.left = '8px'; el.style.width = '340px'; }                            // PC: 왼쪽 위 정보창 아래
+        el.classList.toggle('small', portrait || phoneLand);
+        return portrait || phoneLand ? 3 : 5;
+    }
+    function chatLogRender() {
+        const el = document.getElementById('chat-log'); if (!el) return;
+        const maxN = chatLogLayout(), now = Date.now();
+        const live = chatLog.filter(c => now - c.t < CHAT_LOG_SEC * 1000).slice(-maxN);
+        const key = live.map(c => c.t + ':' + (now - c.t > (CHAT_LOG_SEC - 1) * 1000 ? 'f' : '')).join('|');
+        if (el._key === key) return;
+        el._key = key;
+        el.textContent = '';
+        for (const c of live) {
+            const d = document.createElement('div'); d.className = 'cl';
+            const b = document.createElement('b'); b.style.color = c.color; b.textContent = c.name;
+            d.appendChild(b); d.appendChild(document.createTextNode(c.text));
+            if (now - c.t > (CHAT_LOG_SEC - 1) * 1000) d.style.opacity = '0';               // 마지막 1초 동안 흐려짐
+            el.appendChild(d);
+        }
+    }
+    function chatLogTick() {                                              // 친구 채팅도 여기에 띄움
+        const map = window.remotePlayersMap || {};
+        let k = 0;
+        for (const uid in map) {
+            k++;
+            if (uid === window.cloudUserId) continue;
+            const rp = map[uid] || {}, txt = rp.chatText || '';
+            if (txt && txt !== chatSeen[uid]) chatLogPush(rp.name || '동료', txt, CHAT_COLORS[Math.abs([...uid].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % CHAT_COLORS.length]);
+            chatSeen[uid] = txt;
+        }
+        chatLogRender();
+    }
+    setInterval(chatLogTick, 300);
+    window.addEventListener('resize', () => { const el = document.getElementById('chat-log'); if (el) el._key = ''; chatLogRender(); });
     window.openChatInput = function() {
         const bar = document.getElementById('chat-input-bar');
         const input = document.getElementById('chat-text-input');
@@ -10487,6 +10881,7 @@
         if (msg) {
             player.chatText = msg;
             player.chatTimer = 6.0;
+            chatLogPush(player.name || '나', msg, '#fde047');
             playSound('potion');
         }
         input.value = '';
@@ -10603,20 +10998,20 @@
         classes: {
             mage: { fanWiden: 1.25, volleyRepeat: 0.65 },             // 한 번에 쏜 여러 발이 같은 몬스터에 맞으면 두 번째부터 65% (보스 상대 너무 세지 않게)
             knight: {
-                mul: 1.0, reach: 130, closeR: 70, arc: 0.79, splash: 0.15,                 // 한 마리 집중 · 바로 붙은 몹만 부채꼴 15%
+                mul: 0.80, reach: 130, closeR: 70, arc: 0.79, splash: 0.15,                // L1.6: 마법사의 0.8배 (대신 제일 튼튼함) · 바로 붙은 몹만 부채꼴 15%
                 lifesteal: 0.02, dr: 0.25, manaOnHit: 2,                                     // 때리면 2% 흡혈(집중 대상만) · 받는 피해 25% 감소 · 맞으면 1초에 한 번 마나 +2
                 s1: { cd: 30, mp: 40, time: 5, boltMul: 0.5, radius: 520, atkSpd: 0.20, atk: 0.20, def: 0.20 },   // 말의 포효 (받는 피해 25% → 40% 감소)
                 s2: { cd: 8, mp: 30, dist: 260, frames: 13, dmgMul: 1.5, stun: 1 }          // 방패 돌진
             },
             archer: {
-                fasterBy: 1.375, mul: 1.008, fan: 0.045, arrowPower: [1, 1.25, 1.5, 1.75, 2.0], vampLow: 0.01, vampHigh: 0.02,   // 화살 수 · 흡혈 1%→2%(Lv10)
+                fasterBy: 1.375, mul: 0.615, fan: 0.045,   /* L1.6: 보스 상대 마법사의 1.6배 · 피해 1등 */ arrowPower: [1, 1.25, 1.5, 1.75, 2.0], vampLow: 0.01, vampHigh: 0.02,   // 화살 수 · 흡혈 1%→2%(Lv10)
                 range: 520, far: 300, near: 150, farBonus: 0.20, nearPenalty: 0,     // 거리 상관없이 항상 +20%
                 crit: 0.10, critMul: 1.5, push: 10,
                 s1: { cd: 25, mp: 60, radiusMul: 1.0, time: 5 },                              // 화살비 (뇌전과 같은 범위 · 끝까지 맞으면 뇌전과 같은 피해)
                 s2: { cd: 25, mp: 50, time: 5, speed: 1.3, dr: 0.30 }                         // 속사: 공속 2배 · 이속 +30% · 받는 피해 30% 감소
             },
             rogue: {
-                mul: 1.2, reach: 100, arc: 0.5, fasterBy: 1.25, closeR: 70, splashArc: 0.79, splash: 0.15, lifesteal: 0.01,   // 기사보다 25% 빠름 · 바로 붙은 몹 15% (기사와 같음) · 흡혈 1%
+                mul: 0.83, reach: 100, arc: 0.5, fasterBy: 1.25,   /* L1.6: 마법사의 1.3배 · 피해 2등 */ closeR: 70, splashArc: 0.79, splash: 0.15, lifesteal: 0.01,   // 기사보다 25% 빠름 · 바로 붙은 몹 15% (기사와 같음) · 흡혈 1%
                 comboStep: 0.05, comboMax: 0.25, comboMaxBlades: 0.40, comboResetMs: 1000,   // 같은 몬스터 연속 공격 +5%씩
                 evade: 0.15,
                 s1: { cd: 25, mp: 60, radius: 520, time: 5 },                                 // 독가스 살포 (뇌전 범위 · 쓴 자리에 깔림)
@@ -10787,7 +11182,7 @@
         player.shootCooldown = classInterval(base / (player.horseBuffT > 0 ? 1 + K.s1.atkSpd : 1));
         player.attackAnim = 1;
         let dmg = classHitDamage(K.mul, base) * knightAtkMul(), crit = false;
-        if (wid === 'arcana_sword' && weaponCount('arcana_sword') % 20 === 0) { crit = true; dmg *= 2.5; }   // 성검: 20번에 1번 2.5배
+        if (wid === 'arcana_sword' && weaponCount('arcana_sword') % LEG_CRIT.every === 0) { crit = true; dmg *= LEG_CRIT.mul; }   // 성검: 20번에 1번 2.5배
         dmg = Math.max(1, Math.round(dmg));
         // ① 한 마리 집중
         const ti = monsters.indexOf(t);
@@ -10817,7 +11212,7 @@
             if (wid === 'fire_axe') weaponOnHit({ wBurn: true }, m, sp);
         }
         const col = player.horseBuffT > 0 ? '#fde047' : wid === 'fire_axe' ? '#f97316' : wid === 'frost_spear' ? '#7dd3fc' : wid === 'arcana_sword' ? '#fde68a' : '#e2e8f0';
-        meleeSlashes.push({ x: px, y: py - 10, a: angle, r: reach, arc: 0.55, color: col, wid: wid === 'frost_spear' ? 'frost_spear' : 'knight', crit: crit, life: 12 });
+        meleeSlashes.push({ x: px, y: py - 10, a: angle, r: reach, arc: 0.55, color: col, wid: wid || 'knight', crit: crit, life: 12 });   // 무기마다 다른 베기 모양
         mpRecordSlash(meleeSlashes[meleeSlashes.length - 1]);
         playSound('hit');
         if (crit) critFlash();
@@ -10887,9 +11282,10 @@
     // 범위 기술 (화살비 · 독가스 · 가시의 땅): 범위 안에 끝까지 있으면 뇌전 한 방과 같은 피해
     // =====================================================================
     const groundZones = [];
+    const ZONE_MUL = { rain: 0.8, gas: 0.7, land: 0.7 };                   // L1.6: 범위 기술은 마법사 천벌뇌전(1.0)이 제일 셈 · 화살비 0.8 · 독가스/가시의 땅 0.7
     function addGroundZone(kind, radius, sec, follow) {
         const ticks = Math.round(sec * 4);                                 // 0.25초마다 한 번
-        groundZones.push({ kind: kind, x: player.x, y: player.y, r: radius, t: 0, dur: sec * 60, tickF: 15, perTick: Math.max(1, Math.round(thunderDamage() / ticks)), follow: !!follow, seed: Math.random() * 1000, t0: window.serverNow ? window.serverNow() : Date.now() });
+        groundZones.push({ kind: kind, x: player.x, y: player.y, r: radius, t: 0, dur: sec * 60, tickF: 15, perTick: Math.max(1, Math.round(thunderDamage() * (ZONE_MUL[kind] || 1) / ticks)), follow: !!follow, seed: Math.random() * 1000, t0: window.serverNow ? window.serverNow() : Date.now() });
     }
     function groundZonesTick() {
         for (let i = groundZones.length - 1; i >= 0; i--) {
@@ -11025,8 +11421,8 @@
         const n = archerArrowCount(player.level);                         // 레벨 5·10·15·20마다 +1발 (최대 5발)
         total *= A.arrowPower[n - 1];                                      // 5발이면 한 마리 기준 합계 2배
         const blastNow = wid === 'blast_arrow' && weaponCount('blast_arrow') % 4 === 0;
-        const critNow = wid === 'arcana_longbow' && weaponCount('arcana_longbow') % 15 === 0;
-        if (critNow) { total *= 3; critFlash(); }
+        const critNow = wid === 'arcana_longbow' && weaponCount('arcana_longbow') % LEG_CRIT.every === 0;   // 장궁: 20번에 1번 (화살 전부) 2.5배
+        if (critNow) { total *= LEG_CRIT.mul; critFlash(); }
         const each = Math.max(1, Math.round(total / n));
         const range = A.range + (wid === 'bow' ? 60 : 0);
         const speed = 13.5, life = Math.round(range / speed);
@@ -11106,6 +11502,8 @@
         const comboMul = 1 + Math.min(cmax, player.combo * R.comboStep);
         let base1 = classHitDamage(R.mul, classHitBase()) * comboMul, crit = false;
         if (player.stealthTimer > 0) { crit = true; base1 *= R.s2.critMul; endStealth(false); }   // 은신 후 첫 공격: 10배 크리티컬 (강한 보스 빼고 즉사)
+        let wCrit = false;
+        if (wid === 'shadow_blades' && weaponCount('shadow_blades') % LEG_CRIT.every === 0 && !crit) { wCrit = true; base1 *= LEG_CRIT.mul; critFlash(); }   // 그림자 쌍검: 20번에 1번 2.5배
         const hits = [[0, t]];                                            // 목표 100% + 바로 붙은 몹들 15% (기사와 같음)
         for (const m of monsters) {
             if (m.hp <= 0 || m === t) continue;
@@ -11120,7 +11518,7 @@
             const dmg = Math.max(1, Math.round(base1 * (k === 0 ? 1 : R.splash)));
             const kill = crit && k === 0 && !isStrongBoss(m);
             if (kill) { showCritical(m.x, m.y, Math.ceil(m.hp)); damageMonster(m, idx, dmg, -7); }   // -7 = 즉사 표시
-            else { damageMonster(m, idx, dmg, 0); if (crit && k === 0) showCritical(m.x, m.y, dmg); }
+            else { damageMonster(m, idx, dmg, 0); if ((crit || wCrit) && k === 0) showCritical(m.x, m.y, dmg); }
             if (k === 0) {
                 playerVampHeal(dmg, R.lifesteal + weaponVamp());                // 기본 흡혈 1% (+ 그림자 쌍검 2%)
                 if (wid === 'venom_dagger' && monsters.indexOf(m) >= 0) applyPoison(m, dmg * 0.3, 3);                  // 독 단검
@@ -11135,7 +11533,7 @@
             projectiles.push({ x: px, y: py, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, angle: angle, radius: 14, damage: Math.round(base1 / (crit ? R.s2.critMul : 1)),
                 color: '#94a3b8', isPlayerShot: true, shotStyle: 'w_boomerang', life: life, boomerang: true, pierce: true, turnAt: Math.round(life * 0.45) });
         }
-        meleeSlashes.push({ x: px, y: py, a: angle, r: R.reach, arc: R.arc, color: crit ? '#f0abfc' : (wid === 'shadow_blades' ? '#c4b5fd' : '#e2e8f0'), wid: 'stab', crit: crit, life: 8 });
+        meleeSlashes.push({ x: px, y: py, a: angle, r: R.reach, arc: R.arc, color: crit ? '#f0abfc' : (wid === 'shadow_blades' ? '#c4b5fd' : '#e2e8f0'), wid: wid || 'stab', crit: crit || wCrit, life: 8 });   // 무기마다 다른 찌르기 모양
         mpRecordSlash(meleeSlashes[meleeSlashes.length - 1]);
         if (crit || Math.random() < 0.5) playSound('hit');
     }
@@ -11178,11 +11576,11 @@
         player.attackAnim = 1;
         const spd = 9.5;
         const wid = equippedWeaponId();
-        const critNow = wid === 'blood_scythe' && weaponCount('blood_scythe') % 20 === 0;        // 흡혈 낫: 20번에 1번 2배
+        const critNow = wid === 'blood_scythe' && weaponCount('blood_scythe') % LEG_CRIT.every === 0;        // 흡혈 낫: 20번에 1번 2.5배
         if (critNow) critFlash();
         const n = mageBoltCount(player.level);                            // 마법사처럼 레벨 5·10·15·20마다 +1발
         const frac = [1, 1, 0.9, 0.8, 0.75, 0.7][n] || 0.7;
-        const per = Math.max(1, Math.round(classHitDamage(S.mul, iv) / (n * frac))) * (critNow ? 2 : 1);   // 한 발 피해 = 마법사 한 발과 같음
+        const per = Math.max(1, Math.round(classHitDamage(S.mul, iv) / (n * frac))) * (critNow ? LEG_CRIT.mul : 1);   // 한 발 피해 = 마법사 한 발과 같음
         const offs = [];
         const spacing = (n <= 1 ? 0 : n <= 3 ? 0.14 : n === 4 ? 0.12 : 0.11) * BAL.classes.mage.fanWiden;   // 퍼지는 모양도 마법사와 같게
         for (let k = 0; k < n; k++) offs.push((k - (n - 1) / 2) * spacing);
@@ -11190,10 +11588,10 @@
         for (const off of offs) {
             const a = angle + off;
             projectiles.push({ volley: volley, x: player.x + Math.cos(a) * 20, y: player.y - 12 + Math.sin(a) * 20, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, angle: a,
-                radius: 8, damage: per, color: '#a855f7', isPlayerShot: true, shotStyle: 'curse_orb', life: Math.round(S.range / spd), curse: true, passBabies: !!(t && isBossMon(t)),
+                radius: 8, damage: per, color: '#a855f7', isPlayerShot: true, shotStyle: wid ? 'w_' + wid : 'curse_orb', life: Math.round(S.range / spd), curse: true, passBabies: !!(t && isBossMon(t)),
                 pVamp: weaponVamp(), pCrit: critNow, wBlast: wid === 'storm_orb' ? 120 : 0, wBlastPct: 0.4 });
         }
-        mpRecordShot(player.x, player.y - 12, angle, offs, spd, 'curse_orb', '#a855f7', 8, Math.round(S.range / spd), 20);
+        mpRecordShot(player.x, player.y - 12, angle, offs, spd, wid ? 'w_' + wid : 'curse_orb', '#a855f7', 8, Math.round(S.range / spd), 20);
         playSound('shoot');
     }
     const summons = [];
@@ -11351,7 +11749,7 @@
         boss_trex:       { melee: { cd: 24, mul: 1.3, anim: 'biteAnim' }, fire: { cd: 30, mul: 0.5 }, area: [{ k: 'stomp', cd: 300, r: 130, mul: 1.8, txt: '🦖 점프 밟기!' }, { k: 'bolt', cd: 200, n: 3, r: 80, mul: 0.65, c: '#fde047' }] },
         boss_trex_m:     { melee: { cd: 24, mul: 1.3, anim: 'biteAnim' }, fire: { cd: 30, mul: 0.5 }, area: [{ k: 'stomp', cd: 300, r: 130, mul: 1.8, txt: '🦖 점프 밟기!' }, { k: 'bolt', cd: 200, n: 3, r: 80, mul: 0.65, c: '#fde047' }] }
     };
-    const BOSS_SUMMON_ATK = 0.8, BOSS_SUMMON_HP = 0.5, BOSS_SUMMON_FLOOR = 1.0;   // 최소: 몹 한 마리에게 마법사 본인만큼
+    const BOSS_SUMMON_ATK = 0.8, BOSS_SUMMON_HP = 0.5, BOSS_SUMMON_FLOOR = 0.6, BOSS_SUMMON_CAP = 1.0;   // L1.6: 보스 소환수 한 마리 = 마법사의 0.6~1.0배   // 최소: 몹 한 마리에게 마법사 본인만큼
     const BOSS_SUMMON_POW = { boss_orc: 1.33, boss_archmage: 1.48, boss_dragon: 2.35, boss_celestial: 15.6, boss_apocalypse: 20.2, boss_katydid_1: 1.86, boss_katydid_2: 3.2, boss_swamp_croc: 3.06, boss_golem_king: 2.6, boss_kraken: 4.36, boss_trex: 4.5, boss_trex_m: 4.9 };   // 공격력 1당 몹 한 마리에게 1초에 들어가는 피해 (측정값)
     function bossSummonTop(d) { return Math.round((d.radius || 40) * 1.15 + (d.jumpHeight || 0) + 24); }   // 머리 위 체력 막대 높이
     function summonLevelMul(bossLv) {                                     // 내 레벨이 보스보다 높으면 그만큼 (체력에 씀)
@@ -11364,7 +11762,9 @@
         d.enraged = false; d.isPack = false; d.name = info.name;
         const aRaw = (d.atk || 30) * BOSS_SUMMON_ATK;                        // 원래 보스 공격력의 80%
         const aMin = BOSS_SUMMON_FLOOR * classRefDPS() / (BOSS_SUMMON_POW[sm.type] || 2);   // 약한 보스는 내 레벨에 맞춰 올림
-        const lv = Math.max(1, aMin / Math.max(1, aRaw));
+        let lv = Math.max(1, aMin / Math.max(1, aRaw));
+        const aMax = BOSS_SUMMON_CAP * classRefDPS() / (BOSS_SUMMON_POW[sm.type] || 2);     // 너무 센 보스(여왕말벌 등)는 마법사 1배까지
+        if (aRaw * lv > aMax) lv = aMax / Math.max(1, aRaw);
         sm.boss = true; sm.ranged = false; sm.charger = false; sm.latch = false; sm.web = false;
         sm.bossA = aRaw * lv * weaponAtkMul();
         sm.maxHp = sm._hp = Math.max(hpOld, Math.round((d.maxHp || d.hp || 1000) * BOSS_SUMMON_HP * summonLevelMul(info.level) * flute));   // 체력 50% (내 레벨이 높으면 레벨만큼 올림)
