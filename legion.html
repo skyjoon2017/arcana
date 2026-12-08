@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L1.9">
+    <meta name="game-version" content="L2.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -116,11 +116,11 @@
             }
         }
         /* 💬 공통 채팅창: 지워지지 않고 쌓임 · 스크롤 · 켜기/끄기 */
-        #chat-log { position: fixed; left: 8px; top: 100px; z-index: 19; width: 340px; max-width: calc(100vw - 16px); font-size: 13px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+        #chat-log { position: fixed; right: 8px; top: 100px; z-index: 19; display: flex; flex-direction: column; align-items: flex-end; width: 340px; max-width: calc(100vw - 16px); font-size: 13px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
         #chat-log-head { display: inline-flex; align-items: center; gap: 0.5em; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 0.6em 0.6em 0 0; padding: 0.15em 0.6em; color: #e2e8f0; font-weight: 800; cursor: pointer; user-select: none; }
         #chat-log.off #chat-log-head { border-radius: 0.6em; }
         #chat-log-head .tg { color: #93c5fd; font-weight: 700; }
-        #chat-log-list { width: fit-content; min-width: 14em; max-width: 100%; box-sizing: border-box; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 0 0.6em 0.6em 0.6em; padding: 0.3em 0.6em; overflow-y: auto; max-height: 7.8em; overscroll-behavior: contain; }
+        #chat-log-list { width: fit-content; min-width: 14em; max-width: 100%; box-sizing: border-box; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 0.6em 0 0.6em 0.6em; padding: 0.3em 0.6em; overflow-y: auto; max-height: 7.8em; overscroll-behavior: contain; }
         #chat-log.off #chat-log-list { display: none; }
         #chat-log .cl { color: #f8fafc; font-weight: 600; line-height: 1.45; word-break: break-all; }
         #chat-log .cl b { font-weight: 800; margin-right: 0.4em; }
@@ -10825,14 +10825,14 @@
         chatLog.push(c);
         const list = document.getElementById('chat-log-list');
         if (!list) return;
-        const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 30;   // 맨 아래를 보고 있을 때만 자동으로 내림
+        const nearTop = list.scrollTop < 30;                              // 맨 위(최신)를 보고 있을 때만 자동으로 올림
         const d = document.createElement('div'); d.className = 'cl';
         const b = document.createElement('b'); b.style.color = c.color; b.textContent = c.name;
         d.appendChild(b); d.appendChild(document.createTextNode(c.text));
-        list.appendChild(d);
-        while (list.children.length > CHAT_LOG_MAX) list.removeChild(list.firstChild);
+        list.insertBefore(d, list.firstChild);                            // 최신 채팅이 맨 위 (옛날 것은 아래로 밀림)
+        while (list.children.length > CHAT_LOG_MAX) list.removeChild(list.lastChild);
         while (chatLog.length > CHAT_LOG_MAX) chatLog.shift();
-        if (nearBottom) list.scrollTop = list.scrollHeight;
+        if (nearTop) list.scrollTop = 0;
         if (chatLogOff) chatUnread++;
         chatLogHead();
     }
@@ -10847,7 +10847,7 @@
         try { localStorage.setItem('legion_chatlog_off', chatLogOff ? '1' : '0'); } catch (e) {}
         chatLogHead();
         const list = document.getElementById('chat-log-list');
-        if (list && !chatLogOff) list.scrollTop = list.scrollHeight;
+        if (list && !chatLogOff) list.scrollTop = 0;
     }
     window.chatLogToggle = chatLogToggle;
     function chatLogLayout() {
@@ -10858,7 +10858,7 @@
         let top = 100;
         try { const r = hud.getBoundingClientRect(); top = Math.round(r.bottom + 6); } catch (e) {}
         el.style.top = top + 'px';
-        el.style.left = '8px';
+        el.style.left = 'auto'; el.style.right = '8px';                     // 화면 오른쪽 끝
         if (big) el.style.width = portrait ? 'calc(100vw - 16px)' : '612px';
         else if (portrait) el.style.width = 'calc(100vw - 16px)';
         else if (phoneLand) el.style.width = '300px';
