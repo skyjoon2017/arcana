@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="game-version" content="L2.0">
+    <meta name="game-version" content="L2.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>아르카나 레기온 - 다섯 직업 RPG</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -211,7 +211,7 @@
         const lootMeta = {};        // 드롭 아이템 key -> 사라지는 시각
         const handlers = {};
         const targets = {};
-        const SLOW_KEYS = ['cls', 'asc', 'name', 'level', 'robeColor', 'houseSlotIndex', 'chatText', 'thunderEventId', 'novaEventId', 'petsList', 'gifts', 'lives', 'shieldCnt', 'away', 'joinedAt', 'weapon'];
+        const SLOW_KEYS = ['cls', 'asc', 'name', 'level', 'robeColor', 'houseSlotIndex', 'chatText', 'chatId', 'thunderEventId', 'novaEventId', 'petsList', 'gifts', 'lives', 'shieldCnt', 'away', 'joinedAt', 'weapon'];
         const me = function () { return window.cloudUserId; };
 
         window.serverNow = function () { return Date.now() + serverOffset; };
@@ -1430,6 +1430,66 @@
                         <i class="fa-solid fa-coins text-amber-300"></i> <span id="cost-pet-cosmounicorn">780</span> G
                     </button>
                 </div>
+                <!-- L2.1 전설 펫: 타이탄 지네 🐛 -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border-2 shadow-[0_0_12px_rgba(255,255,255,0.12)]" style="border-color:#f97316">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#f9731633;border:1px solid #f97316;color:#f97316">
+                            <i class="fa-solid fa-bugs"></i>
+                        </div>
+                        <div>
+                            <div class="font-black text-xs sm:text-sm" style="color:#f97316">★ 전설 펫: 타이탄 지네 🐛 (Lv.50 해금) <span id="lock-pet-titancentipede" class="text-rose-300"></span></div>
+                            <div class="text-[11px] text-slate-200">땅을 기어다니며 입에서 따라가는 미사일 3발 (맞으면 폭발) · 내 공격의 8%</div>
+                        </div>
+                    </div>
+                    <button onclick="buyPet('titancentipede', 0)" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-coins text-amber-300"></i> <span id="cost-pet-titancentipede">500,000</span> G
+                    </button>
+                </div>
+                <!-- L2.1 전설 펫: 폭풍 그리폰 ⚡ -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border-2 shadow-[0_0_12px_rgba(255,255,255,0.12)]" style="border-color:#38bdf8">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#38bdf833;border:1px solid #38bdf8;color:#38bdf8">
+                            <i class="fa-solid fa-feather-pointed"></i>
+                        </div>
+                        <div>
+                            <div class="font-black text-xs sm:text-sm" style="color:#38bdf8">★ 전설 펫: 폭풍 그리폰 ⚡ (Lv.100 해금) <span id="lock-pet-stormgriffin" class="text-rose-300"></span></div>
+                            <div class="text-[11px] text-slate-200">번개 깃털 5갈래 + 옆 몹 2마리에게 번개가 튐 · 내 공격의 10%</div>
+                        </div>
+                    </div>
+                    <button onclick="buyPet('stormgriffin', 0)" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-coins text-amber-300"></i> <span id="cost-pet-stormgriffin">850,000</span> G
+                    </button>
+                </div>
+                <!-- L2.1 전설 펫: 흑요석 해골룡 💀 -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border-2 shadow-[0_0_12px_rgba(255,255,255,0.12)]" style="border-color:#a855f7">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#a855f733;border:1px solid #a855f7;color:#a855f7">
+                            <i class="fa-solid fa-skull"></i>
+                        </div>
+                        <div>
+                            <div class="font-black text-xs sm:text-sm" style="color:#a855f7">★ 전설 펫: 흑요석 해골룡 💀 (Lv.150 해금) <span id="lock-pet-obsidiandragon" class="text-rose-300"></span></div>
+                            <div class="text-[11px] text-slate-200">앞쪽 부채꼴로 보라 불을 뿜어 여러 마리를 꿰뚫음 · 내 공격의 12%</div>
+                        </div>
+                    </div>
+                    <button onclick="buyPet('obsidiandragon', 0)" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-coins text-amber-300"></i> <span id="cost-pet-obsidiandragon">1,350,000</span> G
+                    </button>
+                </div>
+                <!-- L2.1 전설 펫: 천상의 세라핌 👼 -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border-2 shadow-[0_0_12px_rgba(255,255,255,0.12)]" style="border-color:#fde047">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#fde04733;border:1px solid #fde047;color:#fde047">
+                            <i class="fa-solid fa-sun"></i>
+                        </div>
+                        <div>
+                            <div class="font-black text-xs sm:text-sm" style="color:#fde047">★ 전설 펫: 천상의 세라핌 👼 (Lv.200 해금) <span id="lock-pet-seraph" class="text-rose-300"></span></div>
+                            <div class="text-[11px] text-slate-200">여러 마리를 꿰뚫는 빛의 창 3개 + 준 피해의 2% 체력 회복 · 내 공격의 15%</div>
+                        </div>
+                    </div>
+                    <button onclick="buyPet('seraph', 0)" class="game-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-coins text-amber-300"></i> <span id="cost-pet-seraph">2,000,000</span> G
+                    </button>
+                </div>
             </div>
             <div id="shop-message" class="mt-2 text-center text-xs font-bold text-emerald-400 h-4 shrink-0"></div>
         </div>
@@ -2308,15 +2368,18 @@
         return { hp: Math.round(g.hp * C.hp), mp: Math.round(g.mp * C.mp) };
     }
 
+    const EXP_FIX_LV = 20, EXP_FIXED = 300000, PRICE_CAP_LV = 50;         // L2.1: 레벨 20부터 필요 경험치 30만 고정 · 가격은 레벨 50 기준에서 멈춤
+    function nextMaxExp(cur, newLv) { return newLv >= EXP_FIX_LV ? EXP_FIXED : Math.max(400, Math.floor(cur * 1.3 + 320)); }
+    function priceLv() { return Math.min(player.level || 1, PRICE_CAP_LV); }
     function getHpPotionPrice(tier) {
-        const lv = player.level;
+        const lv = priceLv();
         const lvScale = 1 + (lv - 1) * 0.12;
         const basePrices = { 100: 35, 200: 70, 300: 120, 400: 185, 500: 260, 1000: 470, 3000: 1250 };
         return Math.floor((basePrices[tier] || 35) * lvScale);
     }
 
     function getDynamicItemPrice(type) {
-        const lv = player.level;
+        const lv = priceLv();
         const lvScale = 1 + (lv - 1) * 0.25;
         if (type === 'mp') {
             return Math.floor(20 * lvScale);
@@ -2339,7 +2402,7 @@
     }
 
     function getDynamicPetPrice(baseCost) {
-        const lv = player.level;
+        const lv = priceLv();
         return Math.floor(baseCost * (1 + Math.pow(lv - 1, 1.35) * 0.35));
     }
 
@@ -3359,13 +3422,210 @@
         ctx.restore();
     }
 
+    // =====================================================================
+    // L2.1 새 펫 4종: Lv.50 타이탄 지네 · Lv.100 폭풍 그리폰 · Lv.150 흑요석 해골룡 · Lv.200 천상의 세라핌
+    // (빛 번짐 없이 반투명 겹치기로 그림 = 가벼움)
+    // =====================================================================
+    const NEW_PETS = {
+        titancentipede: { lv: 50,  price: 500000,  name: '타이탄 지네 🐛',     color: '#f97316', atk: 90,  cd: 78 },
+        stormgriffin:   { lv: 100, price: 850000,  name: '폭풍 그리폰 ⚡',     color: '#38bdf8', atk: 110, cd: 74 },
+        obsidiandragon: { lv: 150, price: 1350000, name: '흑요석 해골룡 💀',   color: '#a855f7', atk: 130, cd: 70 },
+        seraph:         { lv: 200, price: 2000000, name: '천상의 세라핌 👼',   color: '#fde047', atk: 150, cd: 66 }
+    };
+    const centTrailMap = {};
+    function drawCentipede(pet, hx, hy, showName) {                        // 마디 9개 갑옷 지네가 땅을 기어다님
+        const t = performance.now();
+        const hold = pet._trailKey ? (centTrailMap[pet._trailKey] || (centTrailMap[pet._trailKey] = {})) : pet;
+        const tr = hold._trail || (hold._trail = []);
+        const last = tr[0];
+        if (!last || Math.hypot(last.x - hx, last.y - hy) > 2.5) { tr.unshift({ x: hx, y: hy }); if (tr.length > 90) tr.pop(); }
+        const segs = [];
+        let acc = 0, k = 0;
+        segs.push({ x: hx, y: hy });
+        for (let i = 1; i < tr.length && segs.length < 10; i++) {
+            acc += Math.hypot(tr[i].x - tr[i - 1].x, tr[i].y - tr[i - 1].y);
+            if (acc >= 11 * segs.length) segs.push(tr[i]);
+        }
+        while (segs.length < 10) { const p = segs[segs.length - 1]; segs.push({ x: p.x - 9, y: p.y }); }
+        ctx.save();
+        for (let i = segs.length - 1; i >= 1; i--) {                      // 꼬리부터 몸통
+            const s = segs[i], n = segs[i - 1], a = Math.atan2(n.y - s.y, n.x - s.x), r = 9.5 - i * 0.45;
+            ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);
+            ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2;                // 다리 (꿈틀꿈틀)
+            const wig = Math.sin(t * 0.02 + i * 1.3) * 4;
+            ctx.beginPath(); ctx.moveTo(0, -r * 0.6); ctx.lineTo(-3 + wig, -r - 7); ctx.moveTo(0, r * 0.6); ctx.lineTo(-3 - wig, r + 7); ctx.stroke();
+            ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, r + 2, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = i % 2 ? '#3b0764' : '#4c1d95'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.ellipse(0, 0, r + 1.5, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.ellipse(0, -r * 0.15, r * 0.35, r * 0.75, 0, 0, Math.PI * 2); ctx.fill();   // 등 갑옷 줄무늬
+            ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.arc(-1, -r * 0.45, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+        const a0 = segs.length > 1 ? Math.atan2(segs[0].y - segs[1].y, segs[0].x - segs[1].x) : 0;   // 머리
+        ctx.save(); ctx.translate(hx, hy); ctx.rotate(a0);
+        const bite = Math.sin(t * 0.015) * 0.25 + (pet._biteT > 0 ? 0.5 : 0);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.lineCap = 'round';                        // 큰 집게 턱
+        ctx.beginPath(); ctx.moveTo(8, -5); ctx.quadraticCurveTo(20, -10 - bite * 8, 20, -1); ctx.moveTo(8, 5); ctx.quadraticCurveTo(20, 10 + bite * 8, 20, 1); ctx.stroke();
+        ctx.fillStyle = '#2e1065'; ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(2, 0, 12, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(7, -4.5, 3, 0, Math.PI * 2); ctx.arc(7, 4.5, 3, 0, Math.PI * 2); ctx.fill();   // 불타는 눈
+        ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.arc(8, -4.5, 1.2, 0, Math.PI * 2); ctx.arc(8, 4.5, 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 1.5;                                             // 더듬이
+        ctx.beginPath(); ctx.moveTo(-2, -8); ctx.quadraticCurveTo(-6, -20, 4, -24 + Math.sin(t * 0.01) * 3); ctx.moveTo(-2, 8); ctx.quadraticCurveTo(-6, 20, 4, 24 - Math.sin(t * 0.01) * 3); ctx.stroke();
+        ctx.restore();
+        if (pet._biteT > 0) pet._biteT--;
+        if (showName && pet.name) { ctx.font = 'bold 10px "Noto Sans KR"'; ctx.textAlign = 'center'; ctx.fillStyle = '#fdba74'; ctx.fillText(pet.name, hx, hy - 24); }
+        ctx.restore();
+    }
+    function drawNewPetBody(pet) {                                        // 이미 펫 위치로 옮겨진 상태에서 그림
+        const t = performance.now();
+        if (pet.type === 'stormgriffin') {                                 // 번개 날개 독수리 사자
+            const flap = Math.sin(t * 0.02) * 9;
+            [-1, 1].forEach(s => {                                         // 날개 (번개빛 깃털)
+                ctx.fillStyle = 'rgba(56,189,248,0.35)';
+                ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(s * 26, -24 + flap, s * 34, -10 + flap); ctx.quadraticCurveTo(s * 20, -2, s * 6, 2); ctx.fill();
+                ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(s * 20, -20 + flap, s * 28, -10 + flap); ctx.lineTo(s * 22, -6 + flap * 0.6); ctx.lineTo(s * 24, -2 + flap * 0.4); ctx.lineTo(s * 16, -1); ctx.lineTo(s * 6, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(s * 10, -8 + flap * 0.4); ctx.lineTo(s * 15, -12 + flap * 0.6); ctx.lineTo(s * 13, -8 + flap * 0.5); ctx.lineTo(s * 19, -13 + flap * 0.8); ctx.stroke();
+            });
+            ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2;                // 사자 몸통
+            ctx.beginPath(); ctx.ellipse(0, 2, 10, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, 4); ctx.quadraticCurveTo(-18, 2, -16, -6); ctx.stroke();
+            ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.arc(-16, -6, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#64748b';                                    // 독수리 머리
+            ctx.beginPath(); ctx.arc(7, -8, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(12, -10); ctx.lineTo(19, -7); ctx.lineTo(12, -5); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(9, -10, 1.8, 0, Math.PI * 2); ctx.fill();
+            if (Math.sin(t * 0.03) > 0.6) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(-1, 15); ctx.lineTo(-4, 15); ctx.lineTo(-1, 21); ctx.stroke(); }
+            return true;
+        }
+        if (pet.type === 'obsidiandragon') {                               // 검은 뼈 + 보라 불꽃 해골 드래곤
+            const flap = Math.sin(t * 0.012) * 7;
+            [-1, 1].forEach(s => {                                         // 찢어진 날개 막
+                ctx.fillStyle = 'rgba(76,29,149,0.55)';
+                ctx.beginPath(); ctx.moveTo(s * 3, -8); ctx.lineTo(s * 30, -26 + flap); ctx.lineTo(s * 26, -12 + flap); ctx.lineTo(s * 32, -6 + flap); ctx.lineTo(s * 20, -2 + flap * 0.5); ctx.lineTo(s * 22, 4); ctx.lineTo(s * 6, 0); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#d4d4d8'; ctx.lineWidth = 2;            // 날개 뼈
+                ctx.beginPath(); ctx.moveTo(s * 3, -8); ctx.lineTo(s * 30, -26 + flap); ctx.moveTo(s * 15, -16 + flap * 0.5); ctx.lineTo(s * 32, -6 + flap); ctx.moveTo(s * 15, -16 + flap * 0.5); ctx.lineTo(s * 22, 4); ctx.stroke();
+            });
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 7; ctx.lineCap = 'round';                      // 척추 (검은 뼈)
+            ctx.beginPath(); ctx.moveTo(-14, 8); ctx.quadraticCurveTo(-4, 0, 6, -10); ctx.stroke();
+            ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 1.5;
+            for (let i = 0; i < 4; i++) { const x = -10 + i * 5, y = 5 - i * 4; ctx.beginPath(); ctx.moveTo(x - 4, y - 3); ctx.lineTo(x + 4, y + 3); ctx.stroke(); }   // 갈비뼈
+            ctx.strokeStyle = '#27272a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, 8); ctx.quadraticCurveTo(-24, 12, -26, 4 + Math.sin(t * 0.008) * 3); ctx.stroke();
+            ctx.fillStyle = '#e4e4e7'; ctx.strokeStyle = '#3f3f46'; ctx.lineWidth = 1.2;              // 해골 머리
+            ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(16, -14); ctx.lineTo(20, -9); ctx.lineTo(14, -6); ctx.lineTo(4, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#d4d4d8'; ctx.beginPath(); ctx.moveTo(1, -15); ctx.lineTo(-5, -22); ctx.lineTo(4, -17); ctx.fill();   // 뿔
+            const fl = 0.6 + Math.sin(t * 0.02) * 0.4;
+            ctx.fillStyle = `rgba(192,132,252,${0.45 * fl})`; ctx.beginPath(); ctx.arc(9, -12, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(9, -12, 2.2, 0, Math.PI * 2); ctx.fill();   // 보라 불꽃 눈
+            ctx.fillStyle = '#18181b'; for (let i = 0; i < 3; i++) ctx.fillRect(10 + i * 3, -7, 1.5, 2.5);  // 이빨 사이
+            if (pet._biteT > 0) { pet._biteT--; ctx.fillStyle = 'rgba(168,85,247,0.7)'; ctx.beginPath(); ctx.arc(21, -9, 5, 0, Math.PI * 2); ctx.fill(); }
+            return true;
+        }
+        if (pet.type === 'seraph') {                                       // 금빛 날개 여섯 장 + 빛 고리 천사
+            const flap = Math.sin(t * 0.008);
+            [[-26, -18, 0.9], [-30, -4, 1], [-24, 10, 0.8]].forEach((w, k) => {
+                [-1, 1].forEach(s => {
+                    ctx.save(); ctx.rotate(s * (0.12 * flap) * (k + 1) * 0.5);
+                    ctx.fillStyle = 'rgba(253,230,138,0.35)';
+                    ctx.beginPath(); ctx.moveTo(0, -6 + k * 5); ctx.quadraticCurveTo(s * w[0] * 0.7, w[1] - 8, s * w[0] * 1.15, w[1]); ctx.quadraticCurveTo(s * w[0] * 0.6, w[1] + 8, 0, -2 + k * 5); ctx.fill();
+                    ctx.fillStyle = k === 1 ? '#fef9c3' : '#fde68a'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(0, -6 + k * 5); ctx.quadraticCurveTo(s * w[0] * 0.6, w[1] - 5, s * w[0], w[1]); ctx.quadraticCurveTo(s * w[0] * 0.5, w[1] + 5, 0, -2 + k * 5); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                });
+            });
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.2;              // 흰 옷
+            ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(6, -4); ctx.lineTo(9, 14); ctx.lineTo(-9, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fbbf24'; ctx.fillRect(-7, 5, 14, 2);
+            ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -10, 6, 0, Math.PI * 2); ctx.fill();  // 얼굴
+            ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.arc(0, -10, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;                                          // 빛 고리
+            ctx.beginPath(); ctx.ellipse(0, -20 + Math.sin(t * 0.005) * 1.5, 8, 2.8, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(254,249,195,0.6)'; ctx.lineWidth = 5; ctx.stroke();
+            for (let i = 0; i < 3; i++) { const a = t * 0.003 + i * 2.1, r = 22; ctx.fillStyle = 'rgba(253,224,71,0.8)'; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
+            return true;
+        }
+        return false;
+    }
+    function drawPetShot(c, type, age) {                                  // 새 펫 공격 모양 (오른쪽 방향)
+        const t = performance.now();
+        if (type === 'titancentipede') {                                   // 지네 미사일 (불꼬리)
+            c.globalAlpha = 0.5; c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(-6, -4); c.quadraticCurveTo(-18, -2, -24, Math.sin(t * 0.05 + age) * 2); c.quadraticCurveTo(-18, 2, -6, 4); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#4c1d95'; c.beginPath(); c.roundRect(-8, -4, 16, 8, 3); c.fill();
+            c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(8, -4); c.lineTo(14, 0); c.lineTo(8, 4); c.closePath(); c.fill();
+            c.fillStyle = '#fde047'; c.fillRect(-8, -5, 3, 10);
+            return;
+        }
+        if (type === 'stormgriffin') {                                     // 번개 깃털
+            c.globalAlpha = 0.35; c.fillStyle = '#38bdf8'; c.beginPath(); c.ellipse(-2, 0, 15, 6, 0, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#e0f2fe'; c.strokeStyle = '#0284c7'; c.lineWidth = 1;
+            c.beginPath(); c.moveTo(12, 0); c.quadraticCurveTo(0, -6, -12, -2); c.lineTo(-12, 2); c.quadraticCurveTo(0, 6, 12, 0); c.fill(); c.stroke();
+            c.strokeStyle = '#fde047'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-12, 0); c.lineTo(10, 0); c.stroke();
+            return;
+        }
+        if (type === 'obsidiandragon') {                                   // 보라 불꽃
+            const s = 1 + age * 0.03;
+            c.globalAlpha = Math.max(0.2, 0.75 - age * 0.012); c.fillStyle = '#7e22ce'; c.beginPath(); c.arc(0, 0, 11 * s, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = Math.max(0.3, 0.9 - age * 0.012); c.fillStyle = '#c084fc'; c.beginPath(); c.arc(2, 0, 7 * s, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#f5f3ff'; c.beginPath(); c.arc(3, 0, 3 * s, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1;
+            return;
+        }
+        if (type === 'seraph') {                                           // 빛의 창 (길게 꿰뚫음)
+            c.globalAlpha = 0.3; c.strokeStyle = '#fde047'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, 0); c.lineTo(16, 0); c.stroke();
+            c.globalAlpha = 1; c.strokeStyle = '#fffbeb'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-38, 0); c.lineTo(14, 0); c.stroke();
+            c.fillStyle = '#fde047'; c.beginPath(); c.moveTo(12, -6); c.lineTo(26, 0); c.lineTo(12, 6); c.lineTo(15, 0); c.closePath(); c.fill();
+            return;
+        }
+    }
+    function newPetAttack(pet, target, ang) {                             // 새 펫 공격 (만들면 true)
+        if (pet.type === 'titancentipede') {                               // 입에서 따라가는 미사일 3발 (맞으면 작게 폭발)
+            pet._biteT = 14;
+            [-0.35, 0, 0.35].forEach(off => projectiles.push({ x: pet.x, y: pet.y, vx: Math.cos(ang + off) * 7.5, vy: Math.sin(ang + off) * 7.5, radius: 8, damage: petDamage(pet, 3), color: '#f97316',
+                life: 70, homing: true, wBlast: 70, wBlastPct: 0.4, shotStyle: 'p_titancentipede' }));
+            return true;
+        }
+        if (pet.type === 'stormgriffin') {                                 // 번개 깃털 5갈래 + 옆 몹 2마리에게 번개
+            for (let k = -2; k <= 2; k++) projectiles.push({ x: pet.x, y: pet.y, vx: Math.cos(ang + k * 0.16) * 11, vy: Math.sin(ang + k * 0.16) * 11, radius: 8, damage: petDamage(pet, 7), color: '#38bdf8', life: 34, shotStyle: 'p_stormgriffin' });
+            const near = monsters.filter(o => o !== target && o.hp > 0 && !o.isDummy && !o.dormant && Math.hypot(o.x - target.x, o.y - target.y) < 260).slice(0, 2);
+            for (const o of near) { createPetElectricArc(target.x, target.y - 10, o.x, o.y - 10); const i = monsters.indexOf(o); if (i >= 0) damageMonster(o, i, petDamage(pet, 7)); }
+            return true;
+        }
+        if (pet.type === 'obsidiandragon') {                               // 앞쪽 부채꼴로 보라 불 뿜기 (여러 마리 꿰뚫음)
+            pet._biteT = 20;
+            for (let k = -3; k <= 3; k++) projectiles.push({ x: pet.x, y: pet.y, vx: Math.cos(ang + k * 0.13) * 8, vy: Math.sin(ang + k * 0.13) * 8, radius: 11, damage: petDamage(pet, 4), color: '#a855f7', life: 34, pierceMax: 3, shotStyle: 'p_obsidiandragon' });
+            return true;
+        }
+        if (pet.type === 'seraph') {                                       // 꿰뚫는 빛의 창 3개 + 준 피해의 2% 체력 회복
+            [-0.12, 0, 0.12].forEach(off => projectiles.push({ x: pet.x, y: pet.y, vx: Math.cos(ang + off) * 14, vy: Math.sin(ang + off) * 14, radius: 9, damage: petDamage(pet, 4.5), color: '#fde047', life: 30, pierceMax: 5, lifeStealRatio: 0.02, shotStyle: 'p_seraph' }));
+            return true;
+        }
+        return false;
+    }
+    function homingSteer(proj) {                                          // 따라가는 미사일
+        if (!proj.homing) return;
+        if (!proj._ht || proj._ht.hp <= 0 || (proj._hn = (proj._hn || 0) + 1) % 8 === 0) {
+            let best = null, bd = 420;
+            for (const m of monsters) { if (m.hp <= 0 || m.isDummy || m.dormant) continue; const d = Math.hypot(m.x - proj.x, m.y - proj.y); if (d < bd) { bd = d; best = m; } }
+            proj._ht = best;
+        }
+        const m = proj._ht; if (!m) return;
+        const sp = Math.hypot(proj.vx, proj.vy), a = Math.atan2(proj.vy, proj.vx), want = Math.atan2(m.y - proj.y, m.x - proj.x);
+        let da = want - a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+        const na = a + Math.max(-0.14, Math.min(0.14, da));
+        proj.vx = Math.cos(na) * sp; proj.vy = Math.sin(na) * sp;
+    }
     function drawSinglePetEntity(pet, px, py, angleOffset = 0, showName = true) {
+        if (pet.type === 'titancentipede') return drawCentipede(pet, px, py, showName);   // 땅을 기어다니는 지네
         ctx.save();
         const bob = Math.sin(performance.now() * 0.008 + angleOffset) * 4;
         ctx.translate(px, py + bob);
         drawShadow(0, 14 - bob, 10, 4);
 
-        if (pet.type === 'cosmounicorn') {
+        if (NEW_PETS[pet.type] && drawNewPetBody(pet)) {
+            // 새 펫 그림
+        } else if (pet.type === 'cosmounicorn') {
             const flap = Math.sin(performance.now() * 0.025) * 6;
             ctx.fillStyle = '#f5d0fe';
             ctx.shadowColor = '#e879f9';
@@ -4538,7 +4798,7 @@
         if (!id) return 1;
         return 1 + weaponInfo(id).bonus + weaponPlusBonus(player.weapons[id]);
     }
-    function gachaPrice() { const lv = player.level || 1; return 5 * (1500 + lv * lv * 12); }   // Lv20 31,500 · Lv40 103,500 · Lv60 223,500
+    function gachaPrice() { const lv = priceLv(); return 5 * (1500 + lv * lv * 12); }   // Lv20 31,500 · Lv40 103,500 · Lv60 223,500
     function rollWeapon() {
         player.gachaPity = (player.gachaPity || 0) + 1;
         let w;
@@ -5842,7 +6102,7 @@
     }
 
     function getPetSellRefund(pet) {
-        const currentMarketVal = getDynamicPetPrice(pet.baseCost || 70);
+        const currentMarketVal = NEW_PETS[pet.type] ? NEW_PETS[pet.type].price : getDynamicPetPrice(pet.baseCost || 70);
         return Math.floor(currentMarketVal * 0.8);
     }
 
@@ -5885,7 +6145,13 @@
             msgEl.className = "mt-2 text-center text-xs font-bold text-rose-400 h-4";
             return;
         }
-        const actualCost = getDynamicPetPrice(baseCost);
+        const NP = NEW_PETS[type];
+        if (NP && player.level < NP.lv) {
+            msgEl.textContent = `🔒 [${NP.name}]은 주인공 Lv.${NP.lv} 이상부터 분양받을 수 있습니다! (현재 Lv.${player.level})`;
+            msgEl.className = "mt-2 text-center text-xs font-bold text-rose-400 h-4";
+            return;
+        }
+        const actualCost = NP ? NP.price : getDynamicPetPrice(baseCost);   // 새 펫은 레벨과 상관없이 고정 가격
         if (pets.length >= MAX_PETS) {
             msgEl.textContent = `보조 펫이 ${MAX_PETS}마리로 가득 찼습니다! 위쪽 목록에서 기존 펫을 클릭해 판매한 뒤 구매하세요!`;
             msgEl.className = "mt-2 text-center text-xs font-bold text-amber-300 h-4";
@@ -5908,6 +6174,7 @@
             cosmicdragon: { name: '은하 드래곤 코스모', color: '#e879f9', atk: 55, cd: 90 },
             cosmounicorn: { name: '코스모 유니콘 🌌🦄', color: '#fde047', atk: 78, cd: 82 }
         };
+        for (const k in NEW_PETS) petSpecs[k] = NEW_PETS[k];
         const spec = petSpecs[type] || petSpecs.fairy;
         pets.push({
             type,
@@ -6272,7 +6539,7 @@
                 player.foodUsedThisLevel = 0;
                 player.staffBoughtThisLevel = 0;
                 const gains = getLevelUpStatsGain(player.level);
-                player.maxExp = Math.max(400, Math.floor(player.maxExp * 1.3 + 320));
+                player.maxExp = nextMaxExp(player.maxExp, player.level);
                 player.maxHp += gains.hp; player.hp = player.maxHp;
                 player.maxMp += gains.mp; player.mp = player.maxMp;
                 player.atk += 18;
@@ -6285,8 +6552,15 @@
     // ---- 업그레이드 공통 함수 ----
     const BOSS_GOLD = { boss_orc: 3600, boss_archmage: 6300, boss_dragon: 12600, boss_celestial: 30000, boss_apocalypse: 45000, boss_katydid_1: 120000, boss_katydid_2: 150000, boss_swamp_croc: 240000, boss_golem_king: 360000, boss_kraken: 450000, boss_trex: 600000, boss_trex_m: 660000 };   // v11: 3배
     const BOSS_EXP_FRAC = { boss_orc: 1/8, boss_archmage: 1/6, boss_dragon: 1/5, boss_celestial: 1/4, boss_apocalypse: 3/8, boss_katydid_1: 1/2, boss_katydid_2: 2/3, boss_swamp_croc: 1, croc_pack: 1, boss_golem_king: 1.5, boss_kraken: 1.5, boss_trex: 2.0, boss_trex_m: 2.2 };
+    const BOSS_EXP_LEVELS = { boss_celestial: 0.5, boss_apocalypse: 0.7, boss_katydid_1: 1, boss_katydid_2: 1.3, boss_swamp_croc: 2, croc_pack: 2, boss_golem_king: 2.5, boss_kraken: 3, boss_trex: 4, boss_trex_m: 4 };
+    const _bossDataCache = {};
+    function createMonsterDataCached(type) { return _bossDataCache[type] || (_bossDataCache[type] = createMonsterData(type === 'croc_pack' ? 'boss_swamp_croc' : type)); }
     function computeKillExp(type, baseExp) {
         baseExp = Number(baseExp) || 0;
+        if (BOSS_EXP_LEVELS[type]) {                                       // L2.1: 큰 보스는 잡으면 레벨이 눈에 띄게 오름 (30레벨 이상 높으면 절반)
+            const bl = (createMonsterDataCached(type).level || 1);
+            return Math.round(BOSS_EXP_LEVELS[type] * EXP_FIXED * (player.level - bl >= 30 ? 0.5 : 1));
+        }
         const frac0 = BOSS_EXP_FRAC[type];
         if (!frac0) return baseExp;
         // 레벨 10 기준 비율, 내 레벨이 5 오를 때마다 절반 (최대 1.5레벨치)
@@ -6296,7 +6570,7 @@
     function getStaffGain() { return BAL.items.stoneAtk; }
     function getFoodHpGain() { return Math.max(10, Math.round(getLevelUpStatsGain(player.level).hp * BAL.items.foodHpFrac)); }
     function getMpPotionPrice(tier) {
-        const lv = player.level;
+        const lv = priceLv();
         const lvScale = 1 + (lv - 1) * 0.12;
         const basePrices = { 100: 20, 200: 40, 300: 70, 400: 110, 500: 155, 1000: 280, 3000: 750 };
         return Math.floor((basePrices[tier] || 20) * lvScale);
@@ -6626,6 +6900,10 @@
         for (const [k, base] of Object.entries(petBaseMap)) {
             const el = document.getElementById(`cost-pet-${k}`);
             if (el) el.textContent = getDynamicPetPrice(base);
+        }
+        for (const k in NEW_PETS) {                                       // 새 펫: 고정 가격 · 레벨 안 되면 🔒
+            const el = document.getElementById(`cost-pet-${k}`); if (el) el.textContent = NEW_PETS[k].price.toLocaleString();
+            const lk = document.getElementById(`lock-pet-${k}`); if (lk) lk.textContent = player.level >= NEW_PETS[k].lv ? '' : `🔒 Lv.${NEW_PETS[k].lv}`;
         }
 
         const zoneEl = document.getElementById('ui-zone');
@@ -7280,6 +7558,7 @@
                 facing: player.facing,
                 isMoving: player.isMoving,
                 chatText: player.chatText,
+                chatId: player.chatId || 0,
                 chatTimer: player.chatTimer,
                 thunderEventId: lastThunderEventId,
                 novaEventId: lastNovaEventId,
@@ -7314,7 +7593,9 @@
                 if (targetMonster) {
                     const projBeforePet = projectiles.length;
                     const ang = Math.atan2(targetMonster.y - pet.y, targetMonster.x - pet.x);
-                    if (pet.type === 'phoenix') {
+                    if (NEW_PETS[pet.type]) {
+                        newPetAttack(pet, targetMonster, ang);
+                    } else if (pet.type === 'phoenix') {
                         const dmg = petDamage(pet, 1);
                         createPetElectricArc(pet.x, pet.y - 6, targetMonster.x, targetMonster.y - 10);
                         const tIdx = monsters.indexOf(targetMonster);
@@ -7359,7 +7640,7 @@
                     }
                     for (let pi = projBeforePet; pi < projectiles.length; pi++) {
                         const pp = projectiles[pi];
-                        mpRecordShot(pp.x, pp.y, Math.atan2(pp.vy, pp.vx), [0], Math.hypot(pp.vx, pp.vy), '', pp.color, pp.radius, pp.life, 0);
+                        mpRecordShot(pp.x, pp.y, Math.atan2(pp.vy, pp.vx), [0], Math.hypot(pp.vx, pp.vy), pp.shotStyle || '', pp.color, pp.radius, pp.life, 0);
                     }
                     pet.fireTimer = pet.maxFireCooldown || 100;
                 }
@@ -7712,6 +7993,7 @@
         for (let i = projectiles.length - 1; i >= 0; i--) {
             const proj = projectiles[i];
             proj.x += proj.vx; proj.y += proj.vy; proj.life--;
+            if (proj.homing) homingSteer(proj);                          // 지네 미사일: 몹을 따라감
             if (proj.boomerang) {
                 if (!proj.returned && proj.life <= proj.turnAt) {          // 끝까지 가면 되돌아옴
                     proj.returned = true; proj.hitSet = null; proj.damage = Math.max(1, Math.round(proj.damage * 0.1)); // 돌아올 때 10%
@@ -8029,6 +8311,7 @@
                     const radOff = 46 + Math.floor(idx / 6) * 22;
                     const px = rx + Math.cos(orbitAng) * radOff;
                     const py = ry - 12 + Math.sin(orbitAng) * (radOff * 0.75);
+                    rPet._trailKey = uid + ':' + idx;                         // 친구 지네 몸통 자취는 따로 보관
                     drawSinglePetEntity(rPet, px, py, idx * 1.7, true);
                 });
             }
@@ -8050,6 +8333,12 @@
             if (proj.shotStyle && proj.shotStyle.startsWith('m_')) {      // 친구의 근접 베기
                 const st = proj.shotStyle.slice(2), crit = st.endsWith('!');
                 drawMeleeSlashAt(ctx, proj.x, proj.y, proj.angle, proj.radius, crit ? st.slice(0, -1) : st, crit, (proj.life || 0) / 12);
+                continue;
+            }
+            if (proj.shotStyle && proj.shotStyle.startsWith('p_')) {          // 새 펫 공격 모양
+                ctx.save(); ctx.translate(proj.x, proj.y); ctx.rotate(Math.atan2(proj.vy, proj.vx));
+                drawPetShot(ctx, proj.shotStyle.slice(2), 34 - (proj.life || 0));
+                ctx.restore();
                 continue;
             }
             if (proj.shotStyle && proj.shotStyle.startsWith('w_')) {
@@ -8357,7 +8646,7 @@
         if (!CLASS_CFG[player.cls]) player.cls = 'mage';
         (function fixMaxExpForNewCurve() {
             let need = 750;
-            for (let l = 1; l < (player.level || 1); l++) need = Math.max(400, Math.floor(need * 1.3 + 320));
+            for (let l = 1; l < (player.level || 1); l++) need = nextMaxExp(need, l + 1);
             if (player.maxExp > need) {
                 player.maxExp = need;
                 if (player.exp >= need) player.exp = need - 1;
@@ -9917,7 +10206,7 @@
             player.foodUsedThisLevel = 0;
             player.staffBoughtThisLevel = 0;
             const gains = getLevelUpStatsGain(player.level);
-            player.maxExp = Math.max(400, Math.floor(player.maxExp * 1.3 + 320));
+            player.maxExp = nextMaxExp(player.maxExp, player.level);
             player.exp = Math.min(player.exp, player.maxExp - 1);
             player.maxHp += gains.hp; player.hp = player.maxHp;
             player.maxMp += gains.mp; player.mp = player.maxMp;
@@ -10814,12 +11103,19 @@
         }
     }
 
-    let isChatOpen = false;
+    let isChatOpen = false, chatFocusT = 0;
     // ---- 💬 공통 채팅창: 지워지지 않고 한쪽에 쌓임 (스크롤로 지난 채팅 보기 · 머리를 누르면 끄기/켜기) ----
     const CHAT_LOG_MAX = 200, chatLog = [], chatSeen = {};
     const CHAT_COLORS = ['#7dd3fc', '#86efac', '#f9a8d4', '#fdba74', '#c4b5fd', '#5eead4'];
     let chatLogOff = false, chatUnread = 0;
-    try { chatLogOff = localStorage.getItem('legion_chatlog_off') === '1'; } catch (e) {}
+    try { chatLogOff = localStorage.getItem('legion_chatlog_off2') === '1'; } catch (e) {}   // 처음엔 모두 켜진 상태
+    function chatNameColor(hex) {                                         // 캐릭터 만들 때 고른 색 (어두우면 읽히게 밝게)
+        const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#e2e8f0';
+        let r = parseInt(m[1].slice(0, 2), 16), g = parseInt(m[1].slice(2, 4), 16), b = parseInt(m[1].slice(4, 6), 16);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b, k = lum < 140 ? (140 - lum) / (255 - lum) + 0.1 : 0;
+        r = Math.round(r + (255 - r) * Math.min(0.6, k)); g = Math.round(g + (255 - g) * Math.min(0.6, k)); b = Math.round(b + (255 - b) * Math.min(0.6, k));
+        return `rgb(${r},${g},${b})`;
+    }
     function chatLogPush(name, text, color) {
         const c = { name: String(name || '').slice(0, 16), text: String(text || '').slice(0, 60), color: color || '#e2e8f0' };
         chatLog.push(c);
@@ -10844,7 +11140,7 @@
     }
     function chatLogToggle() {
         chatLogOff = !chatLogOff; chatUnread = 0;
-        try { localStorage.setItem('legion_chatlog_off', chatLogOff ? '1' : '0'); } catch (e) {}
+        try { localStorage.setItem('legion_chatlog_off2', chatLogOff ? '1' : '0'); } catch (e) {}
         chatLogHead();
         const list = document.getElementById('chat-log-list');
         if (list && !chatLogOff) list.scrollTop = 0;
@@ -10875,9 +11171,9 @@
         for (const uid in map) {
             k++;
             if (uid === window.cloudUserId) continue;
-            const rp = map[uid] || {}, txt = rp.chatText || '';
-            if (txt && txt !== chatSeen[uid]) chatLogPush(rp.name || '동료', txt, CHAT_COLORS[Math.abs([...uid].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % CHAT_COLORS.length]);
-            chatSeen[uid] = txt;
+            const rp = map[uid] || {}, txt = rp.chatText || '', key = rp.chatId ? 'i' + rp.chatId : txt;
+            if (txt && key !== chatSeen[uid]) chatLogPush(rp.name || '동료', txt, chatNameColor(rp.robeColor));   // 친구가 고른 색으로 이름 표시
+            chatSeen[uid] = txt ? key : '';
         }
     }
     setInterval(chatLogTick, 300);
@@ -10889,12 +11185,15 @@
         const input = document.getElementById('chat-text-input');
         bar.classList.remove('hidden');
         isChatOpen = true;
-        setTimeout(() => input.focus(), 20);
+        for (const k in keys) keys[k] = false;                            // 누르고 있던 이동 키 풀기 (채팅 중 캐릭터가 혼자 걷지 않게)
+        clearTimeout(chatFocusT);
+        chatFocusT = setTimeout(() => { if (isChatOpen) input.focus(); }, 20);
     };
 
     window.closeChatInput = function() {
         const bar = document.getElementById('chat-input-bar');
         const input = document.getElementById('chat-text-input');
+        clearTimeout(chatFocusT);
         bar.classList.add('hidden');
         input.blur();
         isChatOpen = false;
@@ -10906,7 +11205,8 @@
         if (msg) {
             player.chatText = msg;
             player.chatTimer = 6.0;
-            chatLogPush(player.name || '나', msg, '#fde047');
+            player.chatId = Date.now() % 1000000000;                      // 채팅마다 고유 번호 (같은 말을 또 쳐도 친구에게 감)
+            chatLogPush(player.name || '나', msg, chatNameColor(player.robeColor));
             playSound('potion');
         }
         input.value = '';
@@ -11054,7 +11354,7 @@
         },
         thunder: { mul: 3.2, radius: 520 },                                                   // 마법사 천벌뇌전 (범위 기술의 기준)
         weapon: { plusEach: 0.01, gacha: { miss: 35, common: 27, uncommon: 20, rare: 11, epic: 4, legendary: 3, pity: 60 } },
-        pets: { ccEveryMs: 4000, pct: { fairy: 0.03, wolf: 0.035, babydragon: 0.04, fox: 0.04, phoenix: 0.045, golem: 0.045, unicorn: 0.045, cosmicdragon: 0.055, cosmounicorn: 0.06 } },
+        pets: { ccEveryMs: 4000, pct: { fairy: 0.03, wolf: 0.035, babydragon: 0.04, fox: 0.04, phoenix: 0.045, golem: 0.045, unicorn: 0.045, cosmicdragon: 0.055, cosmounicorn: 0.06, titancentipede: 0.08, stormgriffin: 0.10, obsidiandragon: 0.12, seraph: 0.15 } },
         items: { superMul: 1.5, superCd: 45, foodPerLevel: 10, foodHpFrac: 0.3, stonePerLevel: 10, stoneAtk: 6, bootsMul: 1.4, bootsTime: 15, bootsCd: 40, shieldTime: 5, shieldCd: 40, shieldMax: 5 },
         boss: { hp: 0.6, atk: 0.7, enrageAtk: 1.5, enrageReduce: 0.3, enrageDodge: 0.15 }
     };
@@ -13185,8 +13485,8 @@
         if (elapsed > 250) elapsed = GAME_STEP_MS;          // 탭을 내렸다 돌아온 경우 한꺼번에 몰아서 계산하지 않음
         gameAccMs += elapsed;
         let steps = 0;
-        // 갤럭시 천지인 등 모바일 가상 키보드로 입력창에 글자를 조합 중일 때는 캔버스 리페인트를 잠시 멈춰 자모 역전('ㅣㅇ') 현상을 원천 방지
-        if (!isTextInputFocused()) {
+        // L2.1: 채팅·이름을 치는 동안에도 게임 화면은 계속 움직임 (이동 키는 글자로만 들어감)
+        if (true) {
             while (gameAccMs >= GAME_STEP_MS && steps < 4) { updateGame(); gameAccMs -= GAME_STEP_MS; steps++; }
             if (steps === 4) gameAccMs = Math.min(gameAccMs, GAME_STEP_MS); // 1초에 15번보다 느린 기기는 조금 느려짐
             drawWorld();
